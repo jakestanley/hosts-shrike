@@ -34,12 +34,12 @@ desktop_packages:
   - { id: '9MV0B5HZVK9Z',                         source: 'msstore' }   # Xbox app
   - { id: '9NKSQGP7F2NH',                         source: 'msstore' }   # WhatsApp
 
-# Apps not on winget, installed from a pinned GitHub release zip into
-# mail's %LOCALAPPDATA%\Programs\<name>. Files are overwritten in place
-# on upgrade, so anything the app writes next to its exe (config,
-# saves) survives a version bump. To upgrade, bump version, asset,
-# sha256 (and archive_root if versioned) together; the sha256 is the
-# digest GitHub publishes for the release asset.
+# Apps not on winget, installed from a pinned GitHub release zip (or
+# bare exe) into mail's %LOCALAPPDATA%\Programs\<name>. Files are
+# overwritten in place on upgrade, so anything the app writes next to
+# its exe (config, saves) survives a version bump. To upgrade, bump
+# version, asset, sha256 (and archive_root if versioned) together; the
+# sha256 is the digest GitHub publishes for the release asset.
 #
 # Entry shape:
 #   - name: 'dsda-doom'                  # install dir name
@@ -52,7 +52,18 @@ desktop_packages:
 # archive_root: the single top-level folder inside the zip, if any;
 # its contents are what get installed. Empty when files sit at the
 # zip root.
+#
+# install_as: for an asset that is a bare exe rather than a zip, the
+# file name to copy it to in the install dir (archive_root is unused).
 github_release_packages:
+  # Release asset is a bare exe, not a zip.
+  - name: 'BoilR'                              # adds Epic, GOG, EA etc. games to Steam
+    repo: 'PhilipK/BoilR'
+    version: 'v.1.11.0'
+    asset: 'windows_BoilR.exe'
+    sha256: 'b8a2e79020385ea0f301bebd5353a251e20f7b1bda792ed46a09ad82aebd8bb7'
+    install_as: 'BoilR.exe'
+
   # Unmaintained since 2.14.3 (Dec 2024) and reported broken on some
   # Windows 11 25H2 setups, but confirmed working on shrike. GitHub
   # publishes no digest for this release, so the sha256 was computed
@@ -75,6 +86,9 @@ github_release_packages:
 #     paths:
 #       - '%LOCALAPPDATA%\Programs\dsda-doom\dsda-doom.exe'
 start_menu_shortcuts:
+  - name: 'BoilR'
+    paths:
+      - '%LOCALAPPDATA%\Programs\BoilR\BoilR.exe'
   - name: 'UWPHook'
     paths:
       - '%LOCALAPPDATA%\Programs\UWPHook\UWPHook.exe'

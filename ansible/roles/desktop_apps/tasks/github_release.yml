@@ -5,7 +5,8 @@
 # in place; a matching marker short-circuits. Otherwise download,
 # verify the sha256, extract to a temp dir and copy over the install
 # dir without clearing it, so config and saves next to the exe
-# survive upgrades.
+# survive upgrades. An asset that is a bare exe rather than a zip sets
+# `install_as`, the file name it is copied to in the install dir.
 - name: Install GitHub release package
   ansible.builtin.raw: >-
     $ErrorActionPreference = 'Stop';
@@ -18,17 +19,21 @@
     $tmp = Join-Path $env:TEMP ('ghrel-' + [guid]::NewGuid());
     New-Item -ItemType Directory -Path $tmp | Out-Null;
     try {
-      $zip = Join-Path $tmp '{{ item.asset }}';
+      $file = Join-Path $tmp '{{ item.asset }}';
       $ProgressPreference = 'SilentlyContinue';
       $url = 'https://github.com/{{ item.repo }}/releases/download/{{ item.version }}/{{ item.asset }}';
-      Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip;
-      $got = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower();
+      Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $file;
+      $got = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower();
       if ($got -ne $want) { throw ('sha256 mismatch: got ' + $got + ', want ' + $want) };
-      $out = Join-Path $tmp 'x';
-      Expand-Archive -Path $zip -DestinationPath $out;
-      $src = if ('{{ item.archive_root }}') { Join-Path $out '{{ item.archive_root }}' } else { $out };
       New-Item -ItemType Directory -Force -Path $dest | Out-Null;
-      Copy-Item -Path (Join-Path $src '*') -Destination $dest -Recurse -Force;
+      if ('{{ item.install_as | default('') }}') {
+        Copy-Item -Path $file -Destination (Join-Path $dest '{{ item.install_as | default('') }}') -Force
+      } else {
+        $out = Join-Path $tmp 'x';
+        Expand-Archive -Path $file -DestinationPath $out;
+        $src = if ('{{ item.archive_root | default('') }}') { Join-Path $out '{{ item.archive_root | default('') }}' } else { $out };
+        Copy-Item -Path (Join-Path $src '*') -Destination $dest -Recurse -Force
+      };
       Set-Content -Path $marker -Value $want;
       Write-Output ('changed: {{ item.name }} {{ item.version }} -> ' + $dest)
     } finally {

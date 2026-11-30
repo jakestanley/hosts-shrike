@@ -70,10 +70,11 @@ To add a new app:
 
 ### Apps not on winget
 
-If an app has no winget package but publishes a Windows zip on GitHub
-releases, add it to `github_release_packages` in the same defaults
-file, pinned to a release with the sha256 GitHub publishes for the
-asset. It installs to mail's `%LOCALAPPDATA%\Programs\<name>`.
+If an app has no winget package but publishes a Windows zip (or a bare
+exe, with `install_as`) on GitHub releases, add it to
+`github_release_packages` in the same defaults file, pinned to a
+release with the sha256 GitHub publishes for the asset. It installs
+to mail's `%LOCALAPPDATA%\Programs\<name>`.
 
 Portable apps (GitHub zips, and winget packages with
 `InstallerType: zip` / `portable`) get no Start menu entry; add one to
