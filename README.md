@@ -71,6 +71,10 @@ bootstrap by design:
 - **Unattended autologon** — see `docs/unattended.md`. Configured once
   via Sysinternals Autologon; LSA-stored credential, not re-applied
   per playbook run.
+- **DaVinci Resolve** — installed by hand from
+  blackmagicdesign.com. It isn't on winget (Blackmagic gates the
+  installer behind a registration form), and Chocolatey stays out of
+  `desktop_apps`. Resolve updates itself.
 
 ## Steam settings (manual)
 
