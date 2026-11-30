@@ -1,5 +1,5 @@
 ---
-- name: Create the shared read-only account
+- name: Create the shared low-privilege account
   ansible.windows.win_user:
     name: "{{ guest_share_user }}"
     password: "{{ guest_share_password }}"
@@ -8,7 +8,7 @@
     user_cannot_change_password: true
     groups: [Users]
     groups_action: replace
-    description: Read-only access to shrike's guest shares (hosts-shrike guest_shares role)
+    description: Access to shrike's guest shares (hosts-shrike guest_shares role)
   register: _guest_share_account
   no_log: true
 
@@ -54,11 +54,14 @@
       loop_control:
         label: "{{ item.name }}"
 
-    - name: Grant the account read access to shared folders
+    # Read, or Modify for writable shares. win_acl only adds rules, so
+    # making a writable share read-only again needs the Modify rule
+    # removed by hand.
+    - name: Grant the account access to shared folders
       ansible.windows.win_acl:
         path: "{{ item.path }}"
         user: "{{ guest_share_user }}"
-        rights: ReadAndExecute
+        rights: "{{ 'Modify' if item.writable | default(false) else 'ReadAndExecute' }}"
         type: allow
         state: present
         inherit: ContainerInherit, ObjectInherit
@@ -67,13 +70,14 @@
       loop_control:
         label: "{{ item.name }}"
 
-    - name: Share folders read-only
+    - name: Share folders
       ansible.windows.win_share:
         name: "{{ item.name }}"
         path: "{{ item.path }}"
         description: "{{ item.description | default('') }}"
         list: true
-        read: "{{ guest_share_user }}"
+        read: "{{ omit if item.writable | default(false) else guest_share_user }}"
+        change: "{{ guest_share_user if item.writable | default(false) else omit }}"
         full: Administrators
         state: present
       loop: "{{ guest_shares }}"

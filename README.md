@@ -174,23 +174,25 @@ forward. Skip without failing when the source is unreachable.
 
 ## Guest shares
 
-Read-only SMB shares for Kodi and the LAN, all opened with one account,
-**`kodi` / `kodi`** (deliberately trivial; see below):
+SMB shares for Kodi and the LAN, all opened with one account,
+**`kodi` / `kodi`** (deliberately trivial; see below). Read-only unless
+marked writable:
 
 - `\\shrike.stanley.arpa\RelayRecordings` - homelab-relay's recordings (`D:\RelayRecordings`)
-- `\\shrike.stanley.arpa\Dumps` - `D:\Dumps`
+- `\\shrike.stanley.arpa\Dumps` - `D:\Dumps` (writable)
 
-Add a share as one entry in `ansible/roles/guest_shares/defaults/main.yml`,
-then run `ansible-playbook playbooks/shrike-guest-shares.yml` (or a manual
+Add a share as one entry in `ansible/roles/guest_shares/defaults/main.yml`
+(`writable: true` to allow writes), then run `ansible-playbook playbooks/shrike-guest-shares.yml` (or a manual
 CI run with `DEPLOY_PLAYBOOK=playbooks/shrike-guest-shares.yml`).
 
 The password is public on purpose, so the `guest_shares` role makes the
-account useless for anything else: standard user, read-only on each shared
-folder, denied local and Remote Desktop sign-in, refused by sshd
+account useless for anything else: standard user, access only to the
+shared folders (read-only unless writable), denied local and Remote Desktop sign-in, refused by sshd
 (`DenyUsers kodi`), hidden from the sign-in screen. The real Guest account
 stays off and SMB signing stays required (true guest access would need both
 weakened). Checked 2026-10-08: reads work; writes, `D$`, anonymous access
-and SSH as `kodi` are all refused.
+and SSH as `kodi` are all refused. Anyone on the LAN can write to a
+writable share, so keep those to scratch space like Dumps.
 
 ## CI
 

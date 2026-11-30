@@ -1,7 +1,9 @@
 ---
-# Read-only SMB shares for Kodi and anything else on the LAN, all opened
-# with one shared low-privilege account. Add a share by adding an entry:
+# SMB shares for Kodi and anything else on the LAN, all opened with one
+# shared low-privilege account. Add a share by adding an entry:
 #   \\shrike.stanley.arpa\<name>
+# Shares are read-only unless the entry sets `writable: true`, which
+# gives the account Modify on the folder and Change on the share.
 guest_shares:
   # homelab-relay's recordings (RECORD_DIR, see roles/services).
   - name: RelayRecordings
@@ -9,13 +11,14 @@ guest_shares:
     description: Relay recordings (read-only)
   - name: Dumps
     path: D:\Dumps
-    description: Dumps (read-only)
+    description: Dumps
+    writable: true
 
 # Account readers sign in with. The password is deliberately trivial and
 # not secret (Jake's choice, 2026-10-08: kodi/kodi, to type into Kodi
 # easily). That's only acceptable because this role makes the account
-# useless for anything but reading these shares: standard user, read-only
-# on each shared folder, denied local and Remote Desktop sign-in, refused
+# useless for anything but these shares: standard user, access only to
+# each shared folder (read-only unless writable), denied local and Remote Desktop sign-in, refused
 # by sshd, hidden from the sign-in screen. The real Guest account stays
 # off and SMB signing stays required.
 guest_share_user: kodi
