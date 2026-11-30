@@ -7,6 +7,9 @@ guest_shares:
   - name: RelayRecordings
     path: D:\RelayRecordings
     description: Relay recordings (read-only)
+  - name: Dumps
+    path: D:\Dumps
+    description: Dumps (read-only)
 
 # Account readers sign in with. The password is deliberately trivial and
 # not secret (Jake's choice, 2026-10-08: kodi/kodi, to type into Kodi

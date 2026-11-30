@@ -174,6 +174,7 @@ Read-only SMB shares for Kodi and the LAN, all opened with one account,
 **`kodi` / `kodi`** (deliberately trivial; see below):
 
 - `\\shrike.stanley.arpa\RelayRecordings` - homelab-relay's recordings (`D:\RelayRecordings`)
+- `\\shrike.stanley.arpa\Dumps` - `D:\Dumps`
 
 Add a share as one entry in `ansible/roles/guest_shares/defaults/main.yml`,
 then run `ansible-playbook playbooks/shrike-guest-shares.yml` (or a manual
