@@ -1,0 +1,60 @@
+---
+# Settings for mail's own desktop: per-user (HKCU), so they're applied
+# here, over SSH as mail, rather than in the common role, which runs as
+# ansible and would set them in ansible's registry instead.
+
+- name: Disable Bing search in Start menu
+  ansible.windows.win_regedit:
+    path: HKCU:\Software\Microsoft\Windows\CurrentVersion\Search
+    name: BingSearchEnabled
+    data: 0
+    type: dword
+
+- name: Disable Cortana web search consent
+  ansible.windows.win_regedit:
+    path: HKCU:\Software\Microsoft\Windows\CurrentVersion\Search
+    name: CortanaConsent
+    data: 0
+    type: dword
+
+- name: Restore classic right-click context menu (Windows 11)
+  ansible.windows.win_regedit:
+    path: HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32
+    name: "(default)"
+    data: ""
+    type: string
+  register: classic_context_menu
+
+# Only mail's own Explorer (Windows starts it again by itself); this
+# session is elevated, so a plain Stop-Process would kill every
+# signed-in user's.
+- name: Restart Explorer to apply classic context menu
+  ansible.builtin.raw: >-
+    Get-Process explorer -IncludeUserName -ErrorAction SilentlyContinue |
+    Where-Object { $_.UserName -eq "$env:USERDOMAIN\$env:USERNAME" } |
+    Stop-Process -Force
+  when: classic_context_menu.changed
+
+# Downloads and Videos live on D:. Existing files aren't moved; the new
+# location applies once Explorer restarts or mail signs in again.
+- name: Ensure relocated user folders exist on D:\
+  ansible.windows.win_file:
+    path: "{{ item }}"
+    state: directory
+  loop:
+    - D:\Downloads
+    - D:\Videos
+
+- name: Relocate Downloads to D:\Downloads
+  ansible.windows.win_regedit:
+    path: HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders
+    name: "{374DE290-123F-4565-9164-39C4925E467B}"
+    data: D:\Downloads
+    type: expandstring
+
+- name: Relocate Videos to D:\Videos
+  ansible.windows.win_regedit:
+    path: HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders
+    name: "My Video"
+    data: D:\Videos
+    type: expandstring

@@ -99,14 +99,16 @@ steps.
 ## What the bootstrap playbook does
 
 1. **common** — host baseline: default Microsoft bloatware AppX
-   removal, telemetry off, registry tweaks (Bing/Cortana off, classic
-   Win11 right-click context menu), D:\ folder relocation, and the
-   networking block (WoL prep, ICMPv4 echo, NTP, Sleep-on-LAN NSSM
-   service).
-2. **gaming** — Steam Remote Play registry + firewall (UDP 27031-27036).
+   removal, telemetry off, and the networking block (WoL prep, ICMPv4
+   echo, NTP, Sleep-on-LAN NSSM service). Per-user settings (Bing/Cortana
+   off, classic right-click menu, D:\ folder relocation) belong to mail,
+   so the desktop-apps playbook applies them.
+2. **gaming** — Steam Remote Play firewall (UDP 27031-27036, TCP
+   27036-27037).
 3. **services** — clones `homelab-demucs`, `homelab-ollama`, `homelab-relay`
    under `C:\homelab\`, seeds `.env` from `.env.example` on first clone, runs
-   each repo's `scripts/up.ps1` to install the NSSM services.
+   each repo's `scripts/up.ps1` to install the NSSM services, restarting
+   only those with new code or a new `.env` (see `docs/services.md`).
 
 ## What the desktop-apps playbook does
 
@@ -116,8 +118,14 @@ loops over the canonical winget package list
 each via `winget install --exact`. Idempotent — already-installed
 packages are detected and skipped.
 
-NVIDIA driver updates are deliberately not run by the playbook even
-though TinyNvidiaUpdateChecker is installed by it; see
+It also applies mail's own desktop settings (`tasks/desktop_settings.yml`):
+Bing and Cortana web search off, the classic Windows 11 right-click menu
+(restarting mail's Explorer when that changes), and Downloads and Videos
+relocated to `D:\`. These are per-user registry settings, so they have to
+run as mail; until 2026-12 the common role set them as `ansible`, where
+they had no effect on mail.
+
+It schedules the nightly NVIDIA driver update too; see
 `docs/maintenance.md`.
 
 ## After first run
