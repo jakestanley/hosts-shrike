@@ -4,6 +4,9 @@ sol_install_dir: C:\Program Files\SleepOnLan
 sol_listen_port: 9
 sol_http_port: 8009
 sol_download_url: "https://github.com/SR-G/sleep-on-lan/releases/download/{{ sol_version }}/SleepOnLAN-{{ sol_version }}.zip"
+# GitHub publishes no digest for this release, so the sha256 was computed
+# from the downloaded asset (2026-12-07). Bump with sol_version.
+sol_zip_sha256: '6a3c5ec48a85663233ea641c4b1a90283b2fe9b46487c31c3b9338de75e2b6da'
 
 # Directories to ensure are present on the machine-scope PATH. Winget
 # packages that install to fixed dirs (rather than publishing shims

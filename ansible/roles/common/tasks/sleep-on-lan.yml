@@ -13,6 +13,8 @@
   ansible.windows.win_get_url:
     url: "{{ sol_download_url }}"
     dest: "{{ sol_install_dir }}\\SleepOnLAN-{{ sol_version }}.zip"
+    checksum: "{{ sol_zip_sha256 }}"
+    checksum_algorithm: sha256
 
 - name: Extract Sleep-on-LAN
   community.windows.win_unzip:
