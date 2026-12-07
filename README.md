@@ -159,24 +159,15 @@ Two paths to a real fix, not mutually exclusive:
   `common`-role trust task is sufficient — no per-service env-var
   plumbing needed.
 
-### Verify BoilR
+### Keep Epic on the classic launcher
 
-BoilR (`desktop_apps`, GitHub release) is installed but not yet tried.
-Check that it adds Epic games to Steam, and that the Steam overlay and
-Steam Input attach to the game, not the Epic launcher.
-
-UWPHook has been removed in favour of BoilR, which also reads Xbox /
-Game Pass games: check those come through too.
-
-### Verify Steam ROM Manager
-
-With Steam closed, run `shrike-desktop-apps.yml` and
-`shrike-emulation.yml`. The emulation run should create the
-PlayStation 2 parser and add the games from the NAS to Steam: check a
-game launches into LRPS2 (if srm-cli can't read the UNC path, map a
-drive). Then try the Refresh ROMs shortcut, from the Start menu and
-from Big Picture (as a non-Steam game): Steam should close, come back,
-and show any new ROMs.
+BoilR finds Epic games through the `.item` manifests the classic Epic
+Games Launcher writes to
+`C:\ProgramData\Epic\EpicGamesLauncher\Data\Manifests` (checked
+2026-12-07; winget's `EpicGames.EpicGamesLauncher` is the classic
+launcher). Epic's rebuilt Launcher v2 (preview since October 2026) may
+not write them. Don't switch shrike to v2 until BoilR supports it, and
+check BoilR's release notes when Epic makes v2 the default.
 
 ### Automate Steam launch options
 
