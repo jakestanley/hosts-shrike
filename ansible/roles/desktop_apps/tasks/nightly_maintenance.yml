@@ -54,19 +54,9 @@
   register: wake_timers_result
   changed_when: "'changed' in (wake_timers_result.stdout | default(''))"
 
-- name: Find mail's app data folder for the nightly maintenance script
-  ansible.builtin.raw: $env:LOCALAPPDATA
-  register: nightly_local_appdata_result
-  changed_when: false
-
 - name: Set the nightly maintenance script path
   ansible.builtin.set_fact:
-    nightly_script: "{{ nightly_local_appdata_result.stdout | trim }}\\shrike\\nightly-maintenance.ps1"
-
-- name: Create the nightly maintenance script folder
-  ansible.windows.win_file:
-    path: "{{ nightly_script | win_dirname }}"
-    state: directory
+    nightly_script: "{{ mail_scripts_dir }}\\nightly-maintenance.ps1"
 
 - name: Deploy the nightly maintenance script
   ansible.windows.win_copy:

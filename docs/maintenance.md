@@ -39,10 +39,16 @@ needed. It runs `nightly-maintenance.ps1`, deployed to mail's
    `desktop_packages`); without it the script refuses to run, as
    TinyNvidiaUpdateChecker would otherwise fall back to the full
    installer.
-4. Runs Refresh ROMs (`nightly_refresh_roms`, see
-   `docs/emulation.md`), if the emulation role has deployed it: Steam
-   closes, new ROMs from the NAS are added, Steam starts again. Its
-   output goes to `refresh-roms.log`.
+4. Steam work, with Steam closed once for all of it and started again
+   afterwards (in Big Picture if it was), if it was running:
+   - applies pending Steam launch options (`steam_launch_options`, see
+     `docs/gaming.md`);
+   - runs Refresh ROMs (`nightly_refresh_roms`, see `docs/emulation.md`),
+     if the emulation role has deployed it, adding new ROMs from the
+     NAS. Its output goes to `refresh-roms.log`.
+
+   Steam is closed only if there's something to do. If it doesn't close
+   within 60 seconds, the Steam work is skipped (it's never killed).
 5. If this run woke shrike, puts it back to sleep, unless something is
    now using it or someone has touched it since the run started.
 

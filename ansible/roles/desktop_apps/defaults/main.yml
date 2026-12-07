@@ -110,6 +110,15 @@ start_menu_shortcuts:
     paths:
       - '%LOCALAPPDATA%\Programs\BoilR\BoilR.exe'
 
+# Steam launch options (tasks/steam_launch_options.yml, docs/gaming.md),
+# by Steam app id. Applied while Steam is closed: at once if it is,
+# otherwise by the nightly maintenance task. Removing an entry leaves
+# the game's options as they are.
+steam_launch_options:
+  - appid: '379720'
+    name: 'DOOM (2016)'
+    options: '+com_skipIntroVideo 1'                # skip the intro videos
+
 # Nightly maintenance (tasks/nightly_maintenance.yml): a daily scheduled
 # task, "Nightly maintenance", wakes shrike from sleep, updates the
 # NVIDIA driver and runs Refresh ROMs, when nothing is using shrike, and

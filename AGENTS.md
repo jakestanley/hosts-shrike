@@ -80,6 +80,12 @@ Portable apps (GitHub zips, and winget packages with
 `InstallerType: zip` / `portable`) get no Start menu entry; add one to
 `start_menu_shortcuts`.
 
+### Steam launch options
+
+Per-game Steam launch options go in `steam_launch_options` in
+`ansible/roles/desktop_apps/defaults/main.yml`, by Steam app id. See
+`docs/gaming.md`.
+
 ### Doom
 
 Doom source ports and launchers live in the `doom` role

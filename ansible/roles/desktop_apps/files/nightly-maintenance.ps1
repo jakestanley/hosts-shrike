@@ -2,7 +2,8 @@
 # (daily, waking shrike from sleep if needed). Deployed by the
 # desktop_apps role (roles/desktop_apps/files/nightly-maintenance.ps1).
 #
-# Updates the NVIDIA driver, then (with -RefreshRoms) runs Refresh ROMs.
+# Updates the NVIDIA driver, then applies pending Steam launch options
+# and (with -RefreshRoms) runs Refresh ROMs, closing Steam once for both.
 # The driver update runs TinyNvidiaUpdateChecker unattended. Its config (written by the
 # role) asks for a minimal install of the listed driver components only,
 # never the NVIDIA App. Skips when anything is using the GPU or the
@@ -19,7 +20,8 @@ param(
     [string]$StopServices = '',
     # Also add the ROMs to Steam afterwards: runs Refresh ROMs
     # (refresh-roms.ps1 next to this script, deployed by the emulation
-    # role) unattended, if it's there.
+    # role) unattended, if it's there. (Pending Steam launch options are
+    # applied whenever steam_launch_options.py and its list are here.)
     [switch]$RefreshRoms
 )
 
@@ -161,17 +163,59 @@ try {
     }
 }
 
-# Refresh ROMs: closes Steam, adds the games from every enabled Steam
-# ROM Manager parser, starts Steam again. Safe here: no game was running
-# when this run started. It logs to its own refresh-roms.log.
-if ($RefreshRoms) {
-    $refresh = Join-Path $PSScriptRoot 'refresh-roms.ps1'
-    if (Test-Path $refresh) {
-        Write-Host 'Running Refresh ROMs (log: refresh-roms.log)'
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $refresh -Detached -Unattended
-        Write-Host "Refresh ROMs exit code: $LASTEXITCODE"
-    } else {
-        Write-Host 'Refresh ROMs not deployed (emulation role); skipping'
+# Steam work, all needing Steam closed: pending launch options
+# (steam_launch_options.py, deployed by this role) and Refresh ROMs
+# (emulation role). Safe here: no game was running when this run
+# started. Steam is closed once for both, and started again afterwards
+# (in Big Picture if it was) if it was running.
+$steamExe = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamExe
+$steamDir = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
+$py = 'C:\Python312\python.exe'
+$launchScript = Join-Path $PSScriptRoot 'steam_launch_options.py'
+$launchList = Join-Path $PSScriptRoot 'steam-launch-options.json'
+$refresh = Join-Path $PSScriptRoot 'refresh-roms.ps1'
+
+$launchPending = $false
+if ($steamDir -and (Test-Path $py) -and (Test-Path $launchScript) -and (Test-Path $launchList)) {
+    & $py $launchScript --steam $steamDir --options $launchList --check | Write-Host
+    $launchPending = $LASTEXITCODE -eq 2
+}
+$refreshDue = $RefreshRoms -and (Test-Path $refresh)
+if ($RefreshRoms -and -not $refreshDue) { Write-Host 'Refresh ROMs not deployed (emulation role); skipping' }
+
+if ($steamExe -and ($launchPending -or $refreshDue)) {
+    # Big Picture shows as a window titled "Steam Big Picture Mode".
+    $bigPicture = [bool](Get-Process -ErrorAction SilentlyContinue |
+        Where-Object { $_.MainWindowTitle -eq 'Steam Big Picture Mode' })
+    $wasRunning = [bool](Get-Process steam -ErrorAction SilentlyContinue)
+    $closed = $true
+    if ($wasRunning) {
+        Write-Host 'Closing Steam'
+        Start-Process $steamExe -ArgumentList '-shutdown'
+        $deadline = (Get-Date).AddSeconds(60)
+        while ((Get-Process steam -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 1
+        }
+        # Never kill Steam: a forced exit can lose its own writes.
+        $closed = -not (Get-Process steam -ErrorAction SilentlyContinue)
+        if (-not $closed) { Write-Host 'Steam did not close within 60 seconds; skipping the Steam work' }
+    }
+    if ($closed) {
+        if ($launchPending) {
+            Write-Host 'Applying Steam launch options'
+            & $py $launchScript --steam $steamDir --options $launchList | Write-Host
+            Write-Host "Steam launch options exit code: $LASTEXITCODE"
+        }
+        if ($refreshDue) {
+            # Steam is closed now, so Refresh ROMs leaves it closed.
+            Write-Host 'Running Refresh ROMs (log: refresh-roms.log)'
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $refresh -Detached -Unattended
+            Write-Host "Refresh ROMs exit code: $LASTEXITCODE"
+        }
+        if ($wasRunning) {
+            Write-Host 'Starting Steam again'
+            if ($bigPicture) { Start-Process $steamExe -ArgumentList '-gamepadui' } else { Start-Process $steamExe }
+        }
     }
 }
 

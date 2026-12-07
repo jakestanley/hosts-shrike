@@ -1,0 +1,33 @@
+---
+# Steam launch options (steam_launch_options in defaults/main.yml),
+# written into each Steam account's localconfig.vdf by
+# files/steam_launch_options.py. Steam rewrites that file on exit, so
+# it's only edited while Steam is closed: this run applies them if Steam
+# is closed, and otherwise the nightly maintenance task does (closing
+# and restarting Steam for it). Runs on the Python the services role
+# installs. See docs/gaming.md.
+
+- name: Deploy the Steam launch options script
+  ansible.windows.win_copy:
+    src: steam_launch_options.py
+    dest: "{{ mail_scripts_dir }}\\steam_launch_options.py"
+
+- name: Write the Steam launch options list
+  ansible.windows.win_copy:
+    content: "{{ steam_launch_options | to_nice_json }}"
+    dest: "{{ mail_scripts_dir }}\\steam-launch-options.json"
+
+# Exit 3 is "pending: Steam is running", reported in the output and
+# left to the nightly maintenance task.
+- name: Apply Steam launch options
+  ansible.builtin.raw: >-
+    $py = 'C:\Python312\python.exe';
+    if (-not (Test-Path $py)) { Write-Output 'Python not installed (services role); skipping'; exit 0 };
+    $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath;
+    if (-not $steam) { Write-Output 'Steam not installed; skipping'; exit 0 };
+    & $py '{{ mail_scripts_dir }}\steam_launch_options.py' --steam $steam
+    --options '{{ mail_scripts_dir }}\steam-launch-options.json';
+    if ($LASTEXITCODE -eq 3) { exit 0 };
+    exit $LASTEXITCODE
+  register: steam_launch_options_result
+  changed_when: "'changed:' in (steam_launch_options_result.stdout | default(''))"

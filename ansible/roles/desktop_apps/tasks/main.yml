@@ -16,6 +16,25 @@
 - name: Apply mail's desktop settings
   ansible.builtin.import_tasks: desktop_settings.yml
 
+# mail's %LOCALAPPDATA%\shrike: scripts and their logs, for the steps
+# below (the emulation role's Refresh ROMs lives there too).
+- name: Find mail's app data folder
+  ansible.builtin.raw: $env:LOCALAPPDATA
+  register: mail_local_appdata_result
+  changed_when: false
+
+- name: Set mail's scripts folder
+  ansible.builtin.set_fact:
+    mail_scripts_dir: "{{ mail_local_appdata_result.stdout | trim }}\\shrike"
+
+- name: Create mail's scripts folder
+  ansible.windows.win_file:
+    path: "{{ mail_scripts_dir }}"
+    state: directory
+
+- name: Set Steam launch options
+  ansible.builtin.import_tasks: steam_launch_options.yml
+
 - name: Schedule nightly maintenance
   ansible.builtin.import_tasks: nightly_maintenance.yml
 

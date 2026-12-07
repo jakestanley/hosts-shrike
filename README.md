@@ -169,23 +169,6 @@ launcher). Epic's rebuilt Launcher v2 (preview since October 2026) may
 not write them. Don't switch shrike to v2 until BoilR supports it, and
 check BoilR's release notes when Epic makes v2 the default.
 
-### Automate Steam launch options
-
-Launch options for Steam games live in mail's
-`userdata\<account id>\config\localconfig.vdf` (`apps > <appid> >
-LaunchOptions`). Steam rewrites the file when it exits, so a task must
-only edit it while Steam is closed. The task would take a list of
-appid → options, skip with a message if Steam is running (shrike is
-often in use), and set `LaunchOptions` with a VDF parser. Some of the
-file syncs to Steam Cloud, so check that values stick. Launch options
-for non-Steam shortcuts live in `shortcuts.vdf` and stay with
-BoilR.
-
-Options to set once it exists:
-
-- DOOM (2016), appid 379720: `+com_skipIntroVideo 1` (skips the intro
-  videos).
-
 
 ## Guest shares
 

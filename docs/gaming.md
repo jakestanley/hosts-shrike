@@ -22,6 +22,35 @@ A virtual-bus driver like ViGEmBus is only needed if you use shims
 (DS4Windows, HidHide, reWASD) — install those manually if/when you need
 them; they are not part of this role.
 
+## Steam launch options
+
+Per-game launch options (Steam's **Properties → Launch Options**) are
+set from `steam_launch_options` in
+`ansible/roles/desktop_apps/defaults/main.yml`, by Steam app id:
+
+```yaml
+steam_launch_options:
+  - appid: '379720'
+    name: 'DOOM (2016)'
+    options: '+com_skipIntroVideo 1'
+```
+
+An app id is the number in the game's store URL
+(`store.steampowered.com/app/<appid>/`). The desktop-apps playbook
+writes them with `steam_launch_options.py` into each Steam account's
+`userdata\<account id>\config\localconfig.vdf`, leaving the rest of the
+file as it was (with a `localconfig.vdf.bak` from before the write).
+
+Steam rewrites that file when it exits, so it's only edited while Steam
+is closed. If Steam is running, the playbook reports the options as
+pending, and the 05:00 Nightly maintenance task applies them (closing
+Steam and starting it again; see `docs/maintenance.md`). It runs on the
+Python the services role installs (`C:\Python312`).
+
+Removing an entry doesn't clear the game's options; clear them in Steam.
+Launch options for non-Steam shortcuts live in `shortcuts.vdf` and are
+BoilR's and Steam ROM Manager's business.
+
 ## After provisioning
 
 Steam itself is installed by the `desktop_apps` role (winget `Valve.Steam`,
