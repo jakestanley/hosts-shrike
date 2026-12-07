@@ -1,9 +1,9 @@
 ---
-# Unattended NVIDIA driver updates (see nvidia_driver_* in
-# defaults/main.yml and docs/maintenance.md): a daily scheduled task
-# runs files/nvidia-driver-update.ps1, which runs TinyNvidiaUpdateChecker
-# (installed by winget) for a driver-only minimal install, when nothing
-# is using the GPU.
+# Nightly maintenance (see nightly_* and nvidia_driver_* in
+# defaults/main.yml, and docs/maintenance.md): a daily scheduled task
+# runs files/nightly-maintenance.ps1, which updates the NVIDIA driver
+# with TinyNvidiaUpdateChecker (installed by winget; driver-only
+# minimal install, when the GPU is idle), then runs Refresh ROMs.
 
 # TinyNvidiaUpdateChecker settings, in its app.config. Any setting
 # missing from it opens a dialog, which would hang an unattended run, so
@@ -54,44 +54,56 @@
   register: wake_timers_result
   changed_when: "'changed' in (wake_timers_result.stdout | default(''))"
 
-- name: Find mail's app data folder for the NVIDIA update script
+- name: Find mail's app data folder for the nightly maintenance script
   ansible.builtin.raw: $env:LOCALAPPDATA
-  register: nvidia_local_appdata_result
+  register: nightly_local_appdata_result
   changed_when: false
 
-- name: Set the NVIDIA update script path
+- name: Set the nightly maintenance script path
   ansible.builtin.set_fact:
-    nvidia_update_script: "{{ nvidia_local_appdata_result.stdout | trim }}\\shrike\\nvidia-driver-update.ps1"
+    nightly_script: "{{ nightly_local_appdata_result.stdout | trim }}\\shrike\\nightly-maintenance.ps1"
 
-- name: Create the NVIDIA update script folder
+- name: Create the nightly maintenance script folder
   ansible.windows.win_file:
-    path: "{{ nvidia_update_script | win_dirname }}"
+    path: "{{ nightly_script | win_dirname }}"
     state: directory
 
-- name: Deploy the NVIDIA update script
+- name: Deploy the nightly maintenance script
   ansible.windows.win_copy:
-    src: nvidia-driver-update.ps1
-    dest: "{{ nvidia_update_script }}"
+    src: nightly-maintenance.ps1
+    dest: "{{ nightly_script }}"
+
+# The task and script were called "NVIDIA driver update" until they
+# took on Refresh ROMs; remove the old ones so shrike doesn't wake twice.
+- name: Remove the old NVIDIA driver update scheduled task
+  community.windows.win_scheduled_task:
+    name: NVIDIA driver update
+    state: absent
+
+- name: Remove the old NVIDIA driver update script
+  ansible.windows.win_file:
+    path: "{{ nightly_script | win_dirname }}\\nvidia-driver-update.ps1"
+    state: absent
 
 # As mail, in its signed-in session (autologon keeps one; sleep keeps
 # it), elevated so the NVIDIA installer runs without a UAC prompt.
 # Not started late if a run was missed (e.g. shrike was off): a missed
 # night waits for the next.
-- name: Register the NVIDIA driver update scheduled task
+- name: Register the nightly maintenance scheduled task
   community.windows.win_scheduled_task:
-    name: NVIDIA driver update
-    description: Driver-only NVIDIA update with TinyNvidiaUpdateChecker when the GPU is idle, then Refresh ROMs; wakes shrike and puts it back to sleep (deployed by Ansible)
+    name: Nightly maintenance
+    description: Driver-only NVIDIA update when the GPU is idle, then Refresh ROMs; wakes shrike and puts it back to sleep (deployed by Ansible)
     actions:
       - path: powershell.exe
         arguments: >-
           -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden
-          -File "{{ nvidia_update_script }}"
+          -File "{{ nightly_script }}"
           -BlockingProcesses "{{ nvidia_driver_blocking_processes | join(',') }}"
           -StopServices "{{ nvidia_driver_stop_services | join(',') }}"
-          {{ '-RefreshRoms' if nvidia_nightly_refresh_roms | bool else '' }}
+          {{ '-RefreshRoms' if nightly_refresh_roms | bool else '' }}
     triggers:
       - type: daily
-        start_boundary: "2026-01-01T{{ nvidia_driver_update_time }}:00"
+        start_boundary: "2026-01-01T{{ nightly_maintenance_time }}:00"
     username: "{{ ansible_user }}"
     logon_type: interactive_token
     run_level: highest

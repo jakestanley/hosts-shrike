@@ -18,9 +18,9 @@ NVIDIA endpoint.
 ### Automatic updates
 
 The `desktop_apps` role schedules them (`playbooks/shrike-desktop-apps.yml`):
-a scheduled task, **NVIDIA driver update**, runs daily at 05:00
-(`nvidia_driver_update_time`) as mail, waking shrike from sleep if
-needed. It runs `nvidia-driver-update.ps1`, deployed to mail's
+a scheduled task, **Nightly maintenance**, runs daily at 05:00
+(`nightly_maintenance_time`) as mail, waking shrike from sleep if
+needed. It runs `nightly-maintenance.ps1`, deployed to mail's
 `%LOCALAPPDATA%\shrike\`, which:
 
 1. **Skips** (and leaves shrike awake) if anything is using it: a Steam
@@ -39,7 +39,7 @@ needed. It runs `nvidia-driver-update.ps1`, deployed to mail's
    `desktop_packages`); without it the script refuses to run, as
    TinyNvidiaUpdateChecker would otherwise fall back to the full
    installer.
-4. Runs Refresh ROMs (`nvidia_nightly_refresh_roms`, see
+4. Runs Refresh ROMs (`nightly_refresh_roms`, see
    `docs/emulation.md`), if the emulation role has deployed it: Steam
    closes, new ROMs from the NAS are added, Steam starts again. Its
    output goes to `refresh-roms.log`.
@@ -52,7 +52,7 @@ the components, Game Ready drivers) and allows wake timers in the
 active power plan. A missed run (shrike off rather than asleep) isn't
 made up later; the next night tries again.
 
-Output is appended to `nvidia-driver-update.log` next to the script:
+Output is appended to `nightly-maintenance.log` next to the script:
 the GPU utilisation samples and the driver version before and after
 (`Driver updated: … -> …`, `No update`, or a failure).
 TinyNvidiaUpdateChecker's own messages aren't in it: `--quiet`
@@ -60,7 +60,7 @@ silences them, errors included. It can also report exit code 1 after a
 successful install, when NVIDIA's setup returns non-zero; the version
 line tells the two apart. To see why it failed, run it by hand without
 `--quiet` (below, adding `--debug`). To
-see the last run: Task Scheduler → **NVIDIA driver update** → History,
+see the last run: Task Scheduler → **Nightly maintenance** → History,
 or the end of the log.
 
 ### Run it by hand

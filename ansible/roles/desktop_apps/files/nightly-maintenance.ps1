@@ -1,14 +1,15 @@
-# NVIDIA driver update, run by the "NVIDIA driver update" scheduled task
+# Nightly maintenance, run by the "Nightly maintenance" scheduled task
 # (daily, waking shrike from sleep if needed). Deployed by the
-# desktop_apps role (roles/desktop_apps/files/nvidia-driver-update.ps1).
+# desktop_apps role (roles/desktop_apps/files/nightly-maintenance.ps1).
 #
-# Runs TinyNvidiaUpdateChecker unattended. Its config (written by the
+# Updates the NVIDIA driver, then (with -RefreshRoms) runs Refresh ROMs.
+# The driver update runs TinyNvidiaUpdateChecker unattended. Its config (written by the
 # role) asks for a minimal install of the listed driver components only,
 # never the NVIDIA App. Skips when anything is using the GPU or the
 # machine. Always-on GPU services (ollama) are stopped for the update
 # and started again after it. If this run woke shrike, it goes back to
 # sleep afterwards, unless someone has used it since. Logs to
-# nvidia-driver-update.log next to this script.
+# nightly-maintenance.log next to this script.
 param(
     # Comma-separated process names that block an update (e.g. OBS and
     # ffmpeg, for relay recordings).
@@ -24,8 +25,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $start = Get-Date
-Start-Transcript -Path (Join-Path $PSScriptRoot 'nvidia-driver-update.log') -Append | Out-Null
-Write-Host "=== NVIDIA driver update, $start"
+Start-Transcript -Path (Join-Path $PSScriptRoot 'nightly-maintenance.log') -Append | Out-Null
+Write-Host "=== Nightly maintenance, $start"
 
 function Split-List([string]$list) {
     @($list -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })

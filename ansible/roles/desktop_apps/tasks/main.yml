@@ -16,8 +16,8 @@
 - name: Apply mail's desktop settings
   ansible.builtin.import_tasks: desktop_settings.yml
 
-- name: Schedule NVIDIA driver updates
-  ansible.builtin.import_tasks: nvidia_driver_update.yml
+- name: Schedule nightly maintenance
+  ansible.builtin.import_tasks: nightly_maintenance.yml
 
 # Last, so a failed winget package doesn't block the steps above.
 - name: Check winget packages

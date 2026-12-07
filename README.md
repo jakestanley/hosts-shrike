@@ -63,10 +63,10 @@ Non-Nix controllers need `ansible-core`, `pywinrm`, and the collections in
 Some things on this host are handled outside the bootstrap playbook,
 or partly by hand, by design:
 
-- **NVIDIA driver updates** — automatic but cautious: a 05:00 scheduled
-  task installs new drivers (driver only, no NVIDIA App) when nothing is
-  using the GPU, waking shrike and putting it back to sleep. See
-  [docs/maintenance.md](docs/maintenance.md).
+- **NVIDIA driver updates** — automatic but cautious: the 05:00
+  "Nightly maintenance" scheduled task installs new drivers (driver
+  only, no NVIDIA App) when nothing is using the GPU, waking shrike and
+  putting it back to sleep. See [docs/maintenance.md](docs/maintenance.md).
 - **Unattended autologon** — see `docs/unattended.md`. Configured once
   via Sysinternals Autologon; LSA-stored credential, not re-applied
   per playbook run.

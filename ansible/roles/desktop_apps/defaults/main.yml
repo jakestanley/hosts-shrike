@@ -110,12 +110,18 @@ start_menu_shortcuts:
     paths:
       - '%LOCALAPPDATA%\Programs\BoilR\BoilR.exe'
 
-# Unattended NVIDIA driver updates (tasks/nvidia_driver_update.yml): a
-# daily scheduled task, waking shrike from sleep, runs
-# TinyNvidiaUpdateChecker for a minimal install of just these driver
-# components (never the NVIDIA App), and only when nothing is using the
-# GPU. See docs/maintenance.md.
-nvidia_driver_update_time: '05:00'             # HH:MM, local time
+# Nightly maintenance (tasks/nightly_maintenance.yml): a daily scheduled
+# task, "Nightly maintenance", wakes shrike from sleep, updates the
+# NVIDIA driver and runs Refresh ROMs, when nothing is using shrike, and
+# puts it back to sleep. See docs/maintenance.md.
+nightly_maintenance_time: '05:00'              # HH:MM, local time
+# Also run Refresh ROMs (emulation role), after the driver update: new
+# ROMs on the NAS reach Steam by morning.
+nightly_refresh_roms: true
+
+# NVIDIA driver update: TinyNvidiaUpdateChecker's minimal install of
+# just these driver components (never the NVIDIA App), only when the GPU
+# is idle.
 nvidia_driver_type: 'grd'                      # Game Ready; 'sd' for Studio
 # Component folders in NVIDIA's installer. HDAudio is the driver for
 # sound over HDMI/DisplayPort.
@@ -134,7 +140,3 @@ nvidia_driver_blocking_processes:
 # ollama is the services role's NSSM service.
 nvidia_driver_stop_services:
   - 'ollama'
-# Also run Refresh ROMs (emulation role) in the same nightly task, after
-# the driver update and before shrike goes back to sleep: new ROMs on the
-# NAS reach Steam by morning.
-nvidia_nightly_refresh_roms: true

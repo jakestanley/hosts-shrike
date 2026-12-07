@@ -126,7 +126,8 @@ relocated to `D:\`. These are per-user registry settings, so they have to
 run as mail; until 2026-12 the common role set them as `ansible`, where
 they had no effect on mail.
 
-It schedules the nightly NVIDIA driver update too; see
+It schedules the Nightly maintenance task too (NVIDIA driver update,
+then Refresh ROMs); see
 `docs/maintenance.md`.
 
 ## After first run

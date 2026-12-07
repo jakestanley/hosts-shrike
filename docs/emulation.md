@@ -73,7 +73,7 @@ it stops without changing anything; it never kills Steam. The script is
   (a Steam started from the SSH session would be invisible); with
   Steam closed, it runs the script directly and Steam stays closed.
   Output goes to `refresh-roms.log` next to the script.
-- **Nightly**, at 05:00, as part of the NVIDIA driver update task
+- **Nightly**, at 05:00, as part of the Nightly maintenance task
   (`docs/maintenance.md`), so ROMs added to the NAS during the day are
   in Steam by morning.
 - **By hand**, from the "Refresh ROMs" Start menu shortcut, e.g. after
