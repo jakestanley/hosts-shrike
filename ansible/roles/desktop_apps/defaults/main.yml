@@ -134,3 +134,7 @@ nvidia_driver_blocking_processes:
 # ollama is the services role's NSSM service.
 nvidia_driver_stop_services:
   - 'ollama'
+# Also run Refresh ROMs (emulation role) in the same nightly task, after
+# the driver update and before shrike goes back to sleep: new ROMs on the
+# NAS reach Steam by morning.
+nvidia_nightly_refresh_roms: true

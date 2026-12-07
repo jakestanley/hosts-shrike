@@ -80,7 +80,7 @@
 - name: Register the NVIDIA driver update scheduled task
   community.windows.win_scheduled_task:
     name: NVIDIA driver update
-    description: Driver-only NVIDIA update with TinyNvidiaUpdateChecker when the GPU is idle; wakes shrike and puts it back to sleep (deployed by Ansible)
+    description: Driver-only NVIDIA update with TinyNvidiaUpdateChecker when the GPU is idle, then Refresh ROMs; wakes shrike and puts it back to sleep (deployed by Ansible)
     actions:
       - path: powershell.exe
         arguments: >-
@@ -88,6 +88,7 @@
           -File "{{ nvidia_update_script }}"
           -BlockingProcesses "{{ nvidia_driver_blocking_processes | join(',') }}"
           -StopServices "{{ nvidia_driver_stop_services | join(',') }}"
+          {{ '-RefreshRoms' if nvidia_nightly_refresh_roms | bool else '' }}
     triggers:
       - type: daily
         start_boundary: "2026-01-01T{{ nvidia_driver_update_time }}:00"

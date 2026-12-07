@@ -39,7 +39,11 @@ needed. It runs `nvidia-driver-update.ps1`, deployed to mail's
    `desktop_packages`); without it the script refuses to run, as
    TinyNvidiaUpdateChecker would otherwise fall back to the full
    installer.
-4. If this run woke shrike, puts it back to sleep, unless something is
+4. Runs Refresh ROMs (`nvidia_nightly_refresh_roms`, see
+   `docs/emulation.md`), if the emulation role has deployed it: Steam
+   closes, new ROMs from the NAS are added, Steam starts again. Its
+   output goes to `refresh-roms.log`.
+5. If this run woke shrike, puts it back to sleep, unless something is
    now using it or someone has touched it since the run started.
 
 The role also writes TinyNvidiaUpdateChecker's settings

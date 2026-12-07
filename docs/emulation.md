@@ -62,7 +62,7 @@ with Steam, and waits 10 seconds
 (close the window to cancel). If Steam doesn't close within 60 seconds
 it stops without changing anything; it never kills Steam. The script is
 `roles/emulation/files/refresh-roms.ps1`, deployed to mail's
-`%LOCALAPPDATA%\shrike\`. It runs two ways:
+`%LOCALAPPDATA%\shrike\`. It runs three ways:
 
 - **The playbook**, when the ROMs changed since the last refresh: a
   ROM file added, removed or modified on the NAS, or a system's
@@ -73,6 +73,9 @@ it stops without changing anything; it never kills Steam. The script is
   (a Steam started from the SSH session would be invisible); with
   Steam closed, it runs the script directly and Steam stays closed.
   Output goes to `refresh-roms.log` next to the script.
+- **Nightly**, at 05:00, as part of the NVIDIA driver update task
+  (`docs/maintenance.md`), so ROMs added to the NAS during the day are
+  in Steam by morning.
 - **By hand**, from the "Refresh ROMs" Start menu shortcut, e.g. after
   changing parsers with `srm-cli` (which the playbook doesn't detect). Add the shortcut to Steam as a non-Steam game to run
   it from Big Picture.

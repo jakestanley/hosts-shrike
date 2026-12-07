@@ -15,7 +15,11 @@ param(
     [string]$BlockingProcesses = '',
     # Comma-separated Windows services to stop for the update and start
     # again afterwards: always-on services that hold the GPU while idle.
-    [string]$StopServices = ''
+    [string]$StopServices = '',
+    # Also add the ROMs to Steam afterwards: runs Refresh ROMs
+    # (refresh-roms.ps1 next to this script, deployed by the emulation
+    # role) unattended, if it's there.
+    [switch]$RefreshRoms
 )
 
 $ErrorActionPreference = 'Stop'
@@ -153,6 +157,20 @@ try {
     foreach ($name in $stopped) {
         Write-Host "Starting service $name again"
         Start-Service -Name $name -ErrorAction Continue
+    }
+}
+
+# Refresh ROMs: closes Steam, adds the games from every enabled Steam
+# ROM Manager parser, starts Steam again. Safe here: no game was running
+# when this run started. It logs to its own refresh-roms.log.
+if ($RefreshRoms) {
+    $refresh = Join-Path $PSScriptRoot 'refresh-roms.ps1'
+    if (Test-Path $refresh) {
+        Write-Host 'Running Refresh ROMs (log: refresh-roms.log)'
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $refresh -Detached -Unattended
+        Write-Host "Refresh ROMs exit code: $LASTEXITCODE"
+    } else {
+        Write-Host 'Refresh ROMs not deployed (emulation role); skipping'
     }
 }
 
