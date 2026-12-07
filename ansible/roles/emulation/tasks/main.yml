@@ -91,7 +91,9 @@
 # native programs, so the ones in the RetroArch arguments are escaped by
 # hand (\"). It also turns a native program's redirected stderr into a
 # terminating error under ErrorActionPreference Stop, hence Continue
-# around the existence check.
+# around the srm-cli calls. Options are passed as --option=value: srm-cli
+# (yargs) reads a separate value starting with "-", like the RetroArch
+# arguments' -L, as another option.
 - name: Create Steam ROM Manager parser
   ansible.builtin.raw: >-
     $ErrorActionPreference = 'Stop';
@@ -114,10 +116,15 @@
     $exe = Join-Path '{{ retroarch_dir }}' 'retroarch.exe';
     $core = Join-Path '{{ retroarch_dir }}' 'cores\{{ item.core }}_libretro.dll';
     $exeArgs = '-L \"' + $core + '\" \"${filePath}\"';
-    & $cli create-parser --ptype Glob --name $name --steam-directory $steam
-    --rom-directory $roms --steam-categories $name --executable $exe
-    --executable-args $exeArgs --glob $glob;
-    if ($LASTEXITCODE -ne 0) { throw ('srm-cli create-parser failed with exit code ' + $LASTEXITCODE) };
+    $ErrorActionPreference = 'Continue';
+    $out = & $cli create-parser '--ptype=Glob' ('--name=' + $name)
+    ('--steam-directory=' + $steam) ('--rom-directory=' + $roms)
+    ('--steam-categories=' + $name) ('--executable=' + $exe)
+    ('--executable-args=' + $exeArgs) ('--glob=' + $glob) 2>&1 | ForEach-Object { "$_" };
+    $code = $LASTEXITCODE;
+    $ErrorActionPreference = 'Stop';
+    $out | Write-Output;
+    if ($code -ne 0) { throw ('srm-cli create-parser failed with exit code ' + $code + ' (output above)') };
     Write-Output ('changed: created parser ' + $name)
   register: srm_parser_results
   loop: "{{ emulation_systems | selectattr('roms', 'defined') | list }}"
