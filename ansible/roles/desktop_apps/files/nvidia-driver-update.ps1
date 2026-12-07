@@ -104,11 +104,25 @@ function Invoke-Update {
         return 1
     }
 
-    Write-Host "Running $tnuc"
-    # Piped so the transcript records it.
+    # --quiet silences all of TinyNvidiaUpdateChecker's output, errors
+    # included, so the driver version before and after is what shows
+    # whether an update happened. (It also reports exit code 1 when
+    # NVIDIA's setup returns non-zero, e.g. "reboot recommended", after
+    # installing.) To see its messages, run it by hand without --quiet.
+    $smi = Join-Path $env:SystemRoot 'System32\nvidia-smi.exe'
+    $before = (& $smi --query-gpu=driver_version --format=csv,noheader | Select-Object -First 1)
+    Write-Host "Driver $before; running $tnuc"
     & $tnuc --quiet --noprompt --confirm-dl | Write-Host
-    Write-Host "TinyNvidiaUpdateChecker exit code: $LASTEXITCODE"
-    return $LASTEXITCODE
+    $code = $LASTEXITCODE
+    $after = (& $smi --query-gpu=driver_version --format=csv,noheader | Select-Object -First 1)
+    if ($after -ne $before) {
+        Write-Host "Driver updated: $before -> $after (TinyNvidiaUpdateChecker exit code $code)"
+    } elseif ($code -eq 0) {
+        Write-Host "No update: driver $after is current"
+    } else {
+        Write-Host "TinyNvidiaUpdateChecker failed (exit code $code), driver still $after; run it by hand without --quiet to see why"
+    }
+    return $code
 }
 
 $reason = Get-Blocker

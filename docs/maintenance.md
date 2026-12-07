@@ -48,7 +48,14 @@ the components, Game Ready drivers) and allows wake timers in the
 active power plan. A missed run (shrike off rather than asleep) isn't
 made up later; the next night tries again.
 
-Output is appended to `nvidia-driver-update.log` next to the script. To
+Output is appended to `nvidia-driver-update.log` next to the script:
+the GPU utilisation samples and the driver version before and after
+(`Driver updated: … -> …`, `No update`, or a failure).
+TinyNvidiaUpdateChecker's own messages aren't in it: `--quiet`
+silences them, errors included. It can also report exit code 1 after a
+successful install, when NVIDIA's setup returns non-zero; the version
+line tells the two apart. To see why it failed, run it by hand without
+`--quiet` (below, adding `--debug`). To
 see the last run: Task Scheduler → **NVIDIA driver update** → History,
 or the end of the log.
 
