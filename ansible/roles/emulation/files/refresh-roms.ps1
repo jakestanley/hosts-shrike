@@ -4,11 +4,17 @@
 # starts Steam again, in Big Picture if it was open in Big Picture.
 #
 # Run from the "Refresh ROMs" Start menu shortcut, or from Steam itself
-# after adding that shortcut as a non-Steam game. Deployed by the
-# emulation role (roles/emulation/files/refresh-roms.ps1).
+# after adding that shortcut as a non-Steam game. The emulation playbook
+# also runs it (-Detached -Unattended) when the ROMs change, through the
+# "Refresh ROMs" scheduled task so Steam restarts on the desktop.
+# Deployed by the emulation role (roles/emulation/files/refresh-roms.ps1).
 param(
-    # Internal: set when the script has relaunched itself (see below).
-    [switch]$Detached
+    # Skip the relaunch below (set by the relaunch itself, and by the
+    # playbook).
+    [switch]$Detached,
+    # No prompts or pauses, and log to refresh-roms.log next to this
+    # script: for the hidden scheduled task and the playbook.
+    [switch]$Unattended
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,9 +33,13 @@ $cli = Join-Path $env:LOCALAPPDATA 'Programs\srm-cli\srm-cli.exe'
 $env:SRM_USER_DATA_DIR = Join-Path $env:LOCALAPPDATA 'Programs\Steam ROM Manager\userData'
 $steamExe = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamExe
 
+if ($Unattended) {
+    Start-Transcript -Path (Join-Path $PSScriptRoot 'refresh-roms.log') -Force | Out-Null
+}
+
 function Fail([string]$message) {
     Write-Host "ERROR: $message" -ForegroundColor Red
-    Read-Host 'Press Enter to close'
+    if ($Unattended) { Stop-Transcript | Out-Null } else { Read-Host 'Press Enter to close' }
     exit 1
 }
 
@@ -58,7 +68,9 @@ if ($wasRunning) {
 }
 
 Write-Host 'Adding games (srm-cli add)...'
-& $cli add
+# Piped so the transcript records it (PowerShell 5.1 doesn't record a
+# native program's direct output).
+& $cli add | Write-Host
 $addExit = $LASTEXITCODE
 
 if ($wasRunning) {
@@ -72,4 +84,4 @@ if ($wasRunning) {
 
 if ($addExit -ne 0) { Fail "srm-cli add failed with exit code $addExit" }
 Write-Host 'Done'
-Start-Sleep -Seconds 3
+if ($Unattended) { Stop-Transcript | Out-Null } else { Start-Sleep -Seconds 3 }

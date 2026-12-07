@@ -127,31 +127,12 @@
   when: retroarch_dir | length > 0 and emulation_share | length > 0
   changed_when: "'changed' in (srm_parser_results.stdout | default(''))"
 
-# Adds the games from every enabled Steam ROM Manager parser to Steam
-# (srm-cli add, SRM's Save to Steam). Steam must be closed for that, and
-# shrike is often in use, so this skips while Steam is running; the
-# Refresh ROMs shortcut below closes and restarts Steam instead. stdout
-# only is captured: redirecting a native program's stderr would be a
-# terminating error under Windows PowerShell 5.1.
-- name: Add ROMs to Steam
-  ansible.builtin.raw: >-
-    $ErrorActionPreference = 'Stop';
-    $cli = Join-Path $env:LOCALAPPDATA 'Programs\srm-cli\srm-cli.exe';
-    if (-not (Test-Path $cli)) { Write-Output 'srm-cli not installed; skipping'; exit 0 };
-    if (-not (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamExe) { Write-Output 'Steam not installed; skipping'; exit 0 };
-    if (Get-Process steam -ErrorAction SilentlyContinue) { Write-Output 'Steam is running; skipping (use the Refresh ROMs shortcut)'; exit 0 };
-    $env:SRM_USER_DATA_DIR = Join-Path $env:LOCALAPPDATA 'Programs\Steam ROM Manager\userData';
-    $out = & $cli add;
-    $code = $LASTEXITCODE;
-    $out | Write-Output;
-    if ($code -ne 0) { throw ('srm-cli add failed with exit code ' + $code) }
-  register: srm_add_result
-  when: retroarch_dir | length > 0 and emulation_share | length > 0
-  changed_when: "'Adding app list to steam' in (srm_add_result.stdout | default(''))"
-
-# The Refresh ROMs script (files/refresh-roms.ps1) and its Start menu
-# shortcut: closes Steam, adds ROMs, starts Steam again. Kept in mail's
-# %LOCALAPPDATA%\shrike, so its path is looked up first.
+# The Refresh ROMs script (files/refresh-roms.ps1): closes Steam, adds
+# the games from every enabled Steam ROM Manager parser (srm-cli add,
+# SRM's Save to Steam, which needs Steam closed), and starts Steam
+# again. Run by hand from its Start menu shortcut, or by the playbook
+# (below) when the ROMs change. Kept in mail's %LOCALAPPDATA%\shrike,
+# so that path is looked up first.
 - name: Find mail's app data folder
   ansible.builtin.raw: $env:LOCALAPPDATA
   register: local_appdata_result
@@ -177,3 +158,81 @@
     dest: '%APPDATA%\Microsoft\Windows\Start Menu\Programs\Refresh ROMs.lnk'
     arguments: -NoProfile -ExecutionPolicy Bypass -File "{{ refresh_roms_script }}"
     description: Close Steam, add ROMs with Steam ROM Manager, start Steam again
+
+# On-demand task (no trigger) running the script in mail's signed-in
+# desktop session: a Steam started from the playbook's SSH session
+# would have no desktop, so restarting Steam has to go through this.
+# Hidden window and no prompts (-Unattended); the script logs to
+# refresh-roms.log next to itself.
+- name: Register the Refresh ROMs scheduled task
+  community.windows.win_scheduled_task:
+    name: Refresh ROMs
+    description: Close Steam, add ROMs with Steam ROM Manager, start Steam again (started by the emulation playbook)
+    actions:
+      - path: powershell.exe
+        arguments: -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{{ refresh_roms_script }}" -Detached -Unattended
+    username: "{{ ansible_user }}"
+    logon_type: interactive_token
+    run_level: limited
+    multiple_instances: 2                      # ignore a start while one runs
+    enabled: true
+
+# What the games in Steam are built from: each system's ROM files
+# (name, size, modified time), plus the systems' settings here. Not
+# SRM's own parser file: SRM rewrites it every time it loads. Changes
+# made in the SRM app therefore don't trigger a refresh; use the
+# shortcut for those.
+- name: List ROM files
+  ansible.builtin.raw: >-
+    $ErrorActionPreference = 'Stop';
+    foreach ($dir in '{{ emulation_systems | selectattr('roms', 'defined') | map(attribute='roms') | join('|') }}' -split '\|') {
+      $path = Join-Path '{{ emulation_share }}' $dir;
+      if (-not (Test-Path -LiteralPath $path)) { Write-Output 'UNREACHABLE'; exit 0 };
+      Get-ChildItem -LiteralPath $path -File | Sort-Object Name |
+      ForEach-Object { $dir + '|' + $_.Name + '|' + $_.Length + '|' + $_.LastWriteTimeUtc.Ticks }
+    }
+  register: rom_listing
+  changed_when: false
+  when:
+    - retroarch_dir | length > 0
+    - emulation_share | length > 0
+    - emulation_systems | selectattr('roms', 'defined') | list | length > 0
+
+# Refreshes Steam when the ROMs changed since the last successful
+# refresh (a fingerprint kept in refresh-roms.state), unless a game is
+# running. With Steam running it starts the scheduled task, so Steam
+# comes back on the desktop (in Big Picture if it was), and waits for
+# it; with Steam closed it runs the script directly, which then leaves
+# Steam closed.
+- name: Refresh ROMs in Steam
+  ansible.builtin.raw: >-
+    $ErrorActionPreference = 'Stop';
+    $want = '{{ (rom_listing.stdout ~ (emulation_systems | to_json) ~ emulation_share ~ retroarch_dir) | hash('sha256') }}';
+    $state = Join-Path (Split-Path '{{ refresh_roms_script }}') 'refresh-roms.state';
+    $log = Join-Path (Split-Path '{{ refresh_roms_script }}') 'refresh-roms.log';
+    if ((Test-Path $state) -and ((Get-Content $state -Raw).Trim() -eq $want)) { Write-Output 'unchanged'; exit 0 };
+    if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\srm-cli\srm-cli.exe'))) { Write-Output 'srm-cli not installed; skipping'; exit 0 };
+    $steam = Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue;
+    if (-not $steam.SteamExe) { Write-Output 'Steam not installed; skipping'; exit 0 };
+    if ($steam.RunningAppID -and $steam.RunningAppID -ne 0) {
+      Write-Output ('A game is running (app ' + $steam.RunningAppID + '); skipping. Use Refresh ROMs later.'); exit 0
+    };
+    if (Get-Process steam -ErrorAction SilentlyContinue) {
+      Start-ScheduledTask -TaskName 'Refresh ROMs';
+      Start-Sleep -Seconds 5;
+      $deadline = (Get-Date).AddMinutes(15);
+      while ((Get-ScheduledTask -TaskName 'Refresh ROMs').State -eq 'Running' -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 5 };
+      if ((Get-ScheduledTask -TaskName 'Refresh ROMs').State -eq 'Running') { throw ('Refresh ROMs still running after 15 minutes; see ' + $log) };
+      $result = (Get-ScheduledTaskInfo -TaskName 'Refresh ROMs').LastTaskResult
+    } else {
+      & powershell.exe -NoProfile -ExecutionPolicy Bypass -File '{{ refresh_roms_script }}' -Detached -Unattended;
+      $result = $LASTEXITCODE
+    };
+    if ($result -ne 0) { throw ('Refresh ROMs failed (' + $result + '); see ' + $log) };
+    Set-Content -Path $state -Value $want;
+    Write-Output 'changed: ROMs refreshed in Steam'
+  register: refresh_roms_result
+  when:
+    - rom_listing is not skipped
+    - "'UNREACHABLE' not in rom_listing.stdout"
+  changed_when: "'changed' in (refresh_roms_result.stdout | default(''))"

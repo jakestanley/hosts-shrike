@@ -51,17 +51,26 @@ to Steam ROM Manager), in the app's own data
 ## Adding the games to Steam
 
 Steam ROM Manager adds games (from every enabled parser) only while
-Steam is closed. Two ways, both running `srm-cli add`:
+Steam is closed. The **Refresh ROMs** script does it: it closes Steam,
+runs `srm-cli add`, and starts Steam again, in Big Picture if it was in
+Big Picture. If Steam doesn't close within 60 seconds it stops without
+changing anything; it never kills Steam. The script is
+`roles/emulation/files/refresh-roms.ps1`, deployed to mail's
+`%LOCALAPPDATA%\shrike\`. It runs two ways:
 
-- **The playbook**, at the end of every run, if Steam isn't running.
-  If it is, the step is skipped with a message (shrike is often in use).
-- **Refresh ROMs**, a Start menu shortcut: it closes Steam, adds the
-  games and starts Steam again, in Big Picture if it was in Big
-  Picture. Add the shortcut to Steam as a non-Steam game to run it
-  from Big Picture. If Steam doesn't close within 60 seconds it stops
-  without changing anything; it never kills Steam. The script is
-  `roles/emulation/files/refresh-roms.ps1`, deployed to mail's
-  `%LOCALAPPDATA%\shrike\`.
+- **The playbook**, when the ROMs changed since the last refresh: a
+  ROM file added, removed or modified on the NAS, or a system's
+  settings changed. Otherwise Steam isn't touched. It skips with a
+  message if a game is running (Steam's `RunningAppID`); run Refresh
+  ROMs later. With Steam open, it runs the script through the
+  "Refresh ROMs" scheduled task, so Steam comes back on the desktop
+  (a Steam started from the SSH session would be invisible); with
+  Steam closed, it runs the script directly and Steam stays closed.
+  Output goes to `refresh-roms.log` next to the script.
+- **By hand**, from the "Refresh ROMs" Start menu shortcut, e.g. after
+  changing parsers in the Steam ROM Manager app (which the playbook
+  doesn't detect). Add the shortcut to Steam as a non-Steam game to run
+  it from Big Picture.
 
 Artwork comes from SteamGridDB with Steam ROM Manager's built-in API
 key: version 2.6.3 has no setting for your own.
