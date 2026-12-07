@@ -57,7 +57,8 @@ Steam ROM Manager adds games (from every enabled parser) only while
 Steam is closed. The **Refresh ROMs** script does it: it closes Steam,
 runs `srm-cli add`, and starts Steam again, in Big Picture if it was in
 Big Picture. First it lists each enabled parser with its ROM folder and
-the files in it, says what it will do with Steam, and waits 10 seconds
+the games in it (files matching its file types), says what it will do
+with Steam, and waits 10 seconds
 (close the window to cancel). If Steam doesn't close within 60 seconds
 it stops without changing anything; it never kills Steam. The script is
 `roles/emulation/files/refresh-roms.ps1`, deployed to mail's

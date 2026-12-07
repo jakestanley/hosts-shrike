@@ -78,7 +78,16 @@ foreach ($p in $parsers) {
     }
     $files = @(Get-ChildItem -LiteralPath $p.romDirectory -File |
         Where-Object { -not $_.Name.StartsWith('.') } | Sort-Object Name)
-    Write-Host "    $($p.romDirectory): $($files.Count) files"
+    # A Glob parser's pattern ends in its file types, e.g.
+    # ${title}@(.iso|.ISO|.chd|.CHD): list only files it will pick up.
+    $glob = [string]$p.parserInputs.glob
+    if ($glob -match '@\(([^)]*)\)\s*$') {
+        $types = @($Matches[1] -split '\|' | ForEach-Object { $_.ToLower() } | Select-Object -Unique)
+        $files = @($files | Where-Object { $types -contains $_.Extension.ToLower() })
+        Write-Host "    $($p.romDirectory): $($files.Count) games ($($types -join ' '))"
+    } else {
+        Write-Host "    $($p.romDirectory): $($files.Count) files"
+    }
     foreach ($f in $files) { Write-Host "      $($f.Name)" }
 }
 Write-Host ''
