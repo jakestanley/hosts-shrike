@@ -1,8 +1,8 @@
 ---
-# Desktop GUI app installation and NVIDIA driver updates are intentionally
-# not managed by Ansible — both need an interactive user session that WinRM
-# does not provide. See docs/maintenance.md and README "Platform limitations"
-# for the manual procedures.
+# Machine-wide baseline, run as the ansible admin. Anything per-user
+# (HKCU) for mail's desktop, desktop apps and the nightly NVIDIA driver
+# update belong to the desktop_apps role, which runs as mail
+# (playbooks/shrike-desktop-apps.yml).
 
 - name: Remove default Microsoft bloatware AppX packages
   ansible.windows.win_powershell:

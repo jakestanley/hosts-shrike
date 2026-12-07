@@ -60,8 +60,8 @@ Non-Nix controllers need `ansible-core`, `pywinrm`, and the collections in
 
 ## Platform limitations
 
-Some things on this host are handled outside the standard WinRM
-bootstrap by design:
+Some things on this host are handled outside the bootstrap playbook,
+or partly by hand, by design:
 
 - **NVIDIA driver updates** — automatic but cautious: a 05:00 scheduled
   task installs new drivers (driver only, no NVIDIA App) when nothing is
