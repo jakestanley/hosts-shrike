@@ -38,15 +38,18 @@ under RetroArch's install dir (`system\pcsx2\bios\` for PS2).
 Each system with a `roms` folder gets a Steam ROM Manager parser named
 after the system, scanning `<emulation_share>\<roms>` for its
 `extensions` and launching games in RetroArch with the system's core.
-The role creates it with `srm-cli` (installed by `desktop_apps`, next
-to Steam ROM Manager), in the app's own data
-(`%LOCALAPPDATA%\Programs\Steam ROM Manager\userData`).
+The role creates it with `srm-cli`, Steam ROM Manager's command line
+(installed by `desktop_apps`; the Steam ROM Manager app itself isn't
+installed). Its data lives in
+`%LOCALAPPDATA%\Programs\srm-cli\userData`.
 
 - A parser is only created if one with that name doesn't exist yet, so
-  changes made in Steam ROM Manager survive re-runs. To recreate one
-  from the role, delete it in the app first.
-- Skipped without failing if Steam ROM Manager or Steam isn't installed,
-  or the ROM folder is unreachable.
+  changes made with `srm-cli edit-parser` survive re-runs. To recreate
+  one from the role, delete it first (`srm-cli delete-parser <name>`).
+- Skipped without failing if srm-cli or Steam isn't installed, or the
+  ROM folder is unreachable.
+- Store games (Epic, GOG, EA etc.) are BoilR's job, not Steam ROM
+  Manager's.
 
 ## Adding the games to Steam
 
@@ -70,8 +73,7 @@ it stops without changing anything; it never kills Steam. The script is
   Steam closed, it runs the script directly and Steam stays closed.
   Output goes to `refresh-roms.log` next to the script.
 - **By hand**, from the "Refresh ROMs" Start menu shortcut, e.g. after
-  changing parsers in the Steam ROM Manager app (which the playbook
-  doesn't detect). Add the shortcut to Steam as a non-Steam game to run
+  changing parsers with `srm-cli` (which the playbook doesn't detect). Add the shortcut to Steam as a non-Steam game to run
   it from Big Picture.
 
 Artwork comes from SteamGridDB with Steam ROM Manager's built-in API

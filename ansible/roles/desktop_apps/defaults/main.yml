@@ -74,19 +74,9 @@ github_release_packages:
     sha256: 'b8a2e79020385ea0f301bebd5353a251e20f7b1bda792ed46a09ad82aebd8bb7'
     install_as: 'BoilR.exe'
 
-  # Release asset is a bare (portable) exe, not a zip. It unpacks itself
-  # to %TEMP% on each launch, so it starts slowly.
-  - name: 'Steam ROM Manager'                  # adds RetroArch (and other) games to Steam
-    repo: 'SteamGridDB/steam-rom-manager'
-    version: 'v2.6.3'
-    asset: 'Steam-ROM-Manager-portable-2.6.3.exe'
-    sha256: 'd2a295157b51fc32928e1c1de7917286f3f0d2228ff6992c746d9801b8759475'
-    install_as: 'Steam ROM Manager.exe'
-
-  # Steam ROM Manager's command line, used by the emulation role to
-  # create parsers. Same release as the app above: bump the two
-  # together. Its own install dir (one install marker per dir); the
-  # emulation role points it at the app's data with SRM_USER_DATA_DIR.
+  # Steam ROM Manager's command line (no app: the emulation role
+  # creates the parsers and adds the games to Steam). Its data, the
+  # parsers, lives in userData\ next to the exe.
   - name: 'srm-cli'
     repo: 'SteamGridDB/steam-rom-manager'
     version: 'v2.6.3'
@@ -100,6 +90,7 @@ github_release_packages:
 # anything it wrote outside its install dir, are left alone.
 removed_github_release_packages:
   - 'UWPHook'                                  # BoilR reads Xbox / Game Pass games too
+  - 'Steam ROM Manager'                        # the app; srm-cli does the work
 
 # Per-user Start menu shortcuts in mail's profile, for apps whose
 # install doesn't create one (winget portable zips, GitHub release
@@ -115,6 +106,3 @@ start_menu_shortcuts:
   - name: 'BoilR'
     paths:
       - '%LOCALAPPDATA%\Programs\BoilR\BoilR.exe'
-  - name: 'Steam ROM Manager'
-    paths:
-      - '%LOCALAPPDATA%\Programs\Steam ROM Manager\Steam ROM Manager.exe'

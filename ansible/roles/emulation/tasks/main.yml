@@ -81,9 +81,9 @@
   changed_when: "'changed' in (bios_results.stdout | default(''))"
 
 # A Steam ROM Manager parser per system with a `roms` folder, created
-# with srm-cli in the app's own data (the portable app keeps it in
-# userData\ next to its exe). A parser that already exists, by name, is
-# left alone, so changes made in SRM survive re-runs.
+# with srm-cli in its data dir, userData\ next to srm-cli.exe (where
+# srm-cli looks first; set explicitly anyway). A parser that already
+# exists, by name, is left alone.
 #
 # Paths are absolute rather than SRM's ${retroarchpath}-style variables,
 # which would need SRM's app settings managed too. Windows PowerShell
@@ -96,13 +96,12 @@
   ansible.builtin.raw: >-
     $ErrorActionPreference = 'Stop';
     $cli = Join-Path $env:LOCALAPPDATA 'Programs\srm-cli\srm-cli.exe';
-    $app = Join-Path $env:LOCALAPPDATA 'Programs\Steam ROM Manager';
-    if (-not ((Test-Path $cli) -and (Test-Path $app))) { Write-Output 'Steam ROM Manager not installed; skipping'; exit 0 };
+    if (-not (Test-Path $cli)) { Write-Output 'srm-cli not installed; skipping'; exit 0 };
     $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath;
     if (-not $steam) { Write-Output 'Steam not installed; skipping'; exit 0 };
     $roms = Join-Path '{{ emulation_share }}' '{{ item.roms }}';
     if (-not (Test-Path -LiteralPath $roms)) { Write-Output ($roms + ' unreachable; skipping'); exit 0 };
-    $env:SRM_USER_DATA_DIR = Join-Path $app 'userData';
+    $env:SRM_USER_DATA_DIR = Join-Path (Split-Path $cli) 'userData';
     New-Item -ItemType Directory -Force -Path $env:SRM_USER_DATA_DIR | Out-Null;
     $name = '{{ item.name }}';
     $ErrorActionPreference = 'Continue';
@@ -179,9 +178,9 @@
 
 # What the games in Steam are built from: each system's ROM files
 # (name, size, modified time), plus the systems' settings here. Not
-# SRM's own parser file: SRM rewrites it every time it loads. Changes
-# made in the SRM app therefore don't trigger a refresh; use the
-# shortcut for those.
+# SRM's own parser file: SRM rewrites it every time it loads. Parser
+# changes made by hand with srm-cli therefore don't trigger a refresh;
+# use the shortcut for those.
 - name: List ROM files
   ansible.builtin.raw: >-
     $ErrorActionPreference = 'Stop';

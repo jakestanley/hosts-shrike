@@ -1,5 +1,5 @@
 # Refresh ROMs: adds the games from every enabled Steam ROM Manager
-# parser to Steam (srm-cli add, the same as Save to Steam in the app).
+# parser to Steam (srm-cli add, Steam ROM Manager's Save to Steam).
 # Steam has to be closed for that, so this closes Steam, adds, and
 # starts Steam again, in Big Picture if it was open in Big Picture.
 #
@@ -30,7 +30,7 @@ if (-not $Detached) {
 }
 
 $cli = Join-Path $env:LOCALAPPDATA 'Programs\srm-cli\srm-cli.exe'
-$env:SRM_USER_DATA_DIR = Join-Path $env:LOCALAPPDATA 'Programs\Steam ROM Manager\userData'
+$env:SRM_USER_DATA_DIR = Join-Path (Split-Path $cli) 'userData'
 $steamExe = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamExe
 
 if ($Unattended) {
