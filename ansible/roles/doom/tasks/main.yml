@@ -78,3 +78,9 @@
     Write-Output ('changed: added ' + ($added -join ', '))
   register: doom_runner_engines_result
   changed_when: "'changed' in (doom_runner_engines_result.stdout | default(''))"
+
+# Last, so a failed winget package doesn't block the steps above.
+- name: Check Doom winget packages
+  ansible.builtin.include_role:
+    name: desktop_apps
+    tasks_from: winget_check.yml

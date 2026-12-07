@@ -1,0 +1,21 @@
+---
+# Fails the play if any package in winget.yml's results (winget_results)
+# failed to install. Run as a role's last step, so one bad package
+# doesn't stop the rest of the role; the reason for each failure is in
+# the "Per-package result" output above.
+- name: Fail if any package errored
+  ansible.builtin.fail:
+    msg: >-
+      {{
+        winget_results.results
+        | selectattr('rc', 'ne', 0)
+        | rejectattr('stdout', 'search', '(?i)already installed')
+        | map(attribute='item.id')
+        | list
+      }} failed to install
+  when: >-
+    winget_results.results
+    | selectattr('rc', 'ne', 0)
+    | rejectattr('stdout', 'search', '(?i)already installed')
+    | list
+    | length > 0

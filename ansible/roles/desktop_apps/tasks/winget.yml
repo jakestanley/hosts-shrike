@@ -17,8 +17,9 @@
 # "already installed" stdout it saw before.
 #
 # failed_when is deferred so one bad package does not hide the result
-# of the others; the final task aggregates and fails on any real
-# errors.
+# of the others, nor stop the rest of the role: winget_check.yml fails
+# on any real errors, and each role that uses this file runs it as its
+# last step.
 - name: winget install desktop package
   ansible.builtin.raw: >-
     $listed = winget list --exact --id {{ item.id }}
@@ -55,20 +56,3 @@
   loop: "{{ winget_results.results }}"
   loop_control:
     label: "{{ item.item.id }}"
-
-- name: Fail if any package errored
-  ansible.builtin.fail:
-    msg: >-
-      {{
-        winget_results.results
-        | selectattr('rc', 'ne', 0)
-        | rejectattr('stdout', 'search', '(?i)already installed')
-        | map(attribute='item.id')
-        | list
-      }} failed to install
-  when: >-
-    winget_results.results
-    | selectattr('rc', 'ne', 0)
-    | rejectattr('stdout', 'search', '(?i)already installed')
-    | list
-    | length > 0
