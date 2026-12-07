@@ -4,6 +4,9 @@
 - name: Install winget packages
   ansible.builtin.import_tasks: winget.yml
 
+- name: Remove dropped GitHub release packages
+  ansible.builtin.import_tasks: remove.yml
+
 - name: Install GitHub release packages
   ansible.builtin.import_tasks: github_release.yml
 

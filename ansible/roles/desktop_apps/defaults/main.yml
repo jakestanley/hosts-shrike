@@ -72,16 +72,12 @@ github_release_packages:
     sha256: 'b8a2e79020385ea0f301bebd5353a251e20f7b1bda792ed46a09ad82aebd8bb7'
     install_as: 'BoilR.exe'
 
-  # Unmaintained since 2.14.3 (Dec 2024) and reported broken on some
-  # Windows 11 25H2 setups, but confirmed working on shrike. GitHub
-  # publishes no digest for this release, so the sha256 was computed
-  # from the downloaded asset.
-  - name: 'UWPHook'                            # adds Xbox / Game Pass games to Steam
-    repo: 'BrianLima/UWPHook'
-    version: '2.14.3'
-    asset: 'UWPHook.zip'
-    sha256: '0c542cf2b2753b618b96d4050c08db83317826993744678f36a50745b847b1fb'
-    archive_root: ''
+# GitHub release apps no longer wanted, by install dir name. Their
+# install dir (%LOCALAPPDATA%\Programs\<name>) and Start menu shortcut
+# are deleted (tasks/remove.yml). Steam shortcuts the app added, and
+# anything it wrote outside its install dir, are left alone.
+removed_github_release_packages:
+  - 'UWPHook'                                  # BoilR reads Xbox / Game Pass games too
 
 # Per-user Start menu shortcuts in mail's profile, for apps whose
 # install doesn't create one (winget portable zips, GitHub release
@@ -97,6 +93,3 @@ start_menu_shortcuts:
   - name: 'BoilR'
     paths:
       - '%LOCALAPPDATA%\Programs\BoilR\BoilR.exe'
-  - name: 'UWPHook'
-    paths:
-      - '%LOCALAPPDATA%\Programs\UWPHook\UWPHook.exe'

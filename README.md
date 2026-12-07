@@ -177,6 +177,9 @@ BoilR (`desktop_apps`, GitHub release) is installed but not yet tried.
 Check that it adds Epic games to Steam, and that the Steam overlay and
 Steam Input attach to the game, not the Epic launcher.
 
+UWPHook has been removed in favour of BoilR, which also reads Xbox /
+Game Pass games: check those come through too.
+
 ### Automate Steam launch options
 
 Launch options for Steam games live in mail's
@@ -187,7 +190,7 @@ appid → options, skip with a message if Steam is running (shrike is
 often in use), and set `LaunchOptions` with a VDF parser. Some of the
 file syncs to Steam Cloud, so check that values stick. Launch options
 for non-Steam shortcuts live in `shortcuts.vdf` and stay with
-BoilR/UWPHook.
+BoilR.
 
 
 ## Guest shares

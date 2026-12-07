@@ -133,6 +133,11 @@ uninstall — uninstallation is a separate, manual step
 SSH session as `mail`). Removing from the list just stops re-installing
 on a fresh rebuild.
 
+A GitHub release app is removed for real: move its name from
+`github_release_packages` to `removed_github_release_packages` and drop
+its `start_menu_shortcuts` entry. The role then deletes its install
+dir and Start menu shortcut.
+
 If the app needs to be actively uninstalled from existing hosts (e.g.
 because we no longer want it provisioned for new user accounts), the
 Ansible `common` role's "Remove default Microsoft bloatware AppX

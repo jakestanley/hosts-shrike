@@ -1,0 +1,21 @@
+---
+# Delete GitHub release apps that were dropped (see
+# removed_github_release_packages in defaults/main.yml): the install
+# dir in mail's %LOCALAPPDATA%\Programs and the Start menu shortcut.
+# Fails if the app is running (its files are locked); close it and
+# re-run.
+- name: Remove dropped GitHub release package
+  ansible.builtin.raw: >-
+    $ErrorActionPreference = 'Stop';
+    $name = '{{ item }}';
+    if (-not $name -or $name -match '[\\/]|\.\.') { throw ('bad package name: ' + $name) };
+    $paths = @(
+      (Join-Path $env:LOCALAPPDATA ('Programs\' + $name)),
+      (Join-Path $env:APPDATA ('Microsoft\Windows\Start Menu\Programs\' + $name + '.lnk'))
+    ) | Where-Object { Test-Path -LiteralPath $_ };
+    if (-not $paths) { Write-Output 'absent'; exit 0 };
+    $paths | ForEach-Object { Remove-Item -LiteralPath $_ -Recurse -Force };
+    Write-Output ('changed: removed ' + ($paths -join ', '))
+  register: removed_results
+  loop: "{{ removed_github_release_packages }}"
+  changed_when: "'changed' in (removed_results.stdout | default(''))"
