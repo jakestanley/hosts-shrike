@@ -1,0 +1,125 @@
+# NVIDIA driver update, run by the "NVIDIA driver update" scheduled task
+# (daily, waking shrike from sleep if needed). Deployed by the
+# desktop_apps role (roles/desktop_apps/files/nvidia-driver-update.ps1).
+#
+# Runs TinyNvidiaUpdateChecker unattended. Its config (written by the
+# role) asks for a minimal install of the listed driver components only,
+# never the NVIDIA App. Skips when anything is using the GPU or the
+# machine. If this run woke shrike, it goes back to sleep afterwards,
+# unless someone has used it since. Logs to nvidia-driver-update.log next
+# to this script.
+param(
+    # Comma-separated process names that block an update (e.g. OBS and
+    # ffmpeg, for relay recordings).
+    [string]$BlockingProcesses = ''
+)
+
+$ErrorActionPreference = 'Stop'
+$start = Get-Date
+Start-Transcript -Path (Join-Path $PSScriptRoot 'nvidia-driver-update.log') -Append | Out-Null
+Write-Host "=== NVIDIA driver update, $start"
+
+function Done([int]$code) {
+    Stop-Transcript | Out-Null
+    exit $code
+}
+
+# Why an update would be unsafe right now, or $null. A driver swap drops
+# video and kills anything using the GPU.
+function Get-Blocker {
+    $steam = Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue
+    if ($steam.RunningAppID -and $steam.RunningAppID -ne 0) {
+        return "a Steam game is running (app $($steam.RunningAppID))"
+    }
+    $smi = Join-Path $env:SystemRoot 'System32\nvidia-smi.exe'
+    if (-not (Test-Path $smi)) { return 'nvidia-smi not found, so GPU use can''t be checked' }
+    $compute = @(& $smi --query-compute-apps=pid,process_name --format=csv,noheader |
+        Where-Object { $_ -and $_ -notmatch 'No running processes' })
+    if ($compute) { return "CUDA work is running ($($compute -join '; '))" }
+    $names = @($BlockingProcesses -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($names) {
+        $running = @(Get-Process -Name $names -ErrorAction SilentlyContinue)
+        if ($running) { return "blocking process running ($(($running.Name | Select-Object -Unique) -join ', '))" }
+    }
+    # Sunshine's ports: HTTPS pairing/launch and RTSP stream setup.
+    $stream = @(Get-NetTCPConnection -State Established -LocalPort 47984, 47989, 48010 -ErrorAction SilentlyContinue)
+    if ($stream) { return 'a Sunshine client is connected' }
+    return $null
+}
+
+# Milliseconds since the last keyboard/mouse/controller input in this
+# session.
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class ShrikeIdle {
+    [StructLayout(LayoutKind.Sequential)]
+    struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+    [DllImport("user32.dll")]
+    static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
+    public static uint IdleMs() {
+        var info = new LASTINPUTINFO();
+        info.cbSize = (uint)Marshal.SizeOf(info);
+        GetLastInputInfo(ref info);
+        return (uint)Environment.TickCount - info.dwTime;
+    }
+}
+'@
+
+$reason = Get-Blocker
+if ($reason) {
+    # Something is using shrike, so it also stays awake.
+    Write-Host "Skipping: $reason"
+    Done 0
+}
+
+$tnuc = (Get-Command TinyNvidiaUpdateChecker -ErrorAction SilentlyContinue).Source
+if (-not $tnuc) {
+    $tnuc = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\TinyNvidiaUpdateChecker.exe'
+}
+if (-not (Test-Path $tnuc)) {
+    Write-Host "ERROR: TinyNvidiaUpdateChecker not found"
+    Done 1
+}
+# Minimal install needs 7-Zip; without it TinyNvidiaUpdateChecker falls
+# back to the full installer (NVIDIA App and all), so refuse instead.
+$sevenZip = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\7-Zip',
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\7-Zip',
+    'HKLM:\SOFTWARE\7-Zip'
+) | Where-Object { Test-Path $_ }
+if (-not $sevenZip) {
+    Write-Host 'ERROR: 7-Zip not installed; refusing, as the update would fall back to the full installer'
+    Done 1
+}
+
+Write-Host "Running $tnuc"
+# Piped so the transcript records it.
+& $tnuc --quiet --noprompt --confirm-dl | Write-Host
+$code = $LASTEXITCODE
+Write-Host "TinyNvidiaUpdateChecker exit code: $code"
+
+# Did this run wake shrike? Windows logs a resume (Power-Troubleshooter
+# event 1) when it wakes; one from just before this run started means
+# the task's wake timer did it.
+$wake = Get-WinEvent -FilterHashtable @{
+    LogName = 'System'; ProviderName = 'Microsoft-Windows-Power-Troubleshooter'; Id = 1
+} -MaxEvents 1 -ErrorAction SilentlyContinue
+$wokeForThis = $wake -and $wake.TimeCreated -gt $start.AddMinutes(-10)
+
+if ($wokeForThis) {
+    $sinceStart = ((Get-Date) - $start).TotalMilliseconds
+    $reason = Get-Blocker
+    if ($reason) {
+        Write-Host "Woke for this run, but staying awake: $reason"
+    } elseif ([ShrikeIdle]::IdleMs() -lt $sinceStart) {
+        Write-Host 'Woke for this run, but staying awake: someone has used shrike since'
+    } else {
+        Write-Host 'Woke for this run; going back to sleep'
+        Stop-Transcript | Out-Null
+        Add-Type -AssemblyName System.Windows.Forms
+        [System.Windows.Forms.Application]::SetSuspendState([System.Windows.Forms.PowerState]::Suspend, $false, $false) | Out-Null
+        exit $code
+    }
+}
+Done $code

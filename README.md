@@ -56,17 +56,16 @@ Non-Nix controllers need `ansible-core`, `pywinrm`, and the collections in
 - [docs/emulation.md](docs/emulation.md) — RetroArch and libretro cores
 - [docs/sunshine.md](docs/sunshine.md) — Sunshine (Moonlight stream host)
 - [docs/unattended.md](docs/unattended.md) — first-time manual setup (autologon, SSH transport)
-- [docs/maintenance.md](docs/maintenance.md) — periodic manual tasks (NVIDIA driver updates, etc.)
+- [docs/maintenance.md](docs/maintenance.md) — maintenance: automatic NVIDIA driver updates, and manual tasks
 
 ## Platform limitations
 
 Some things on this host are handled outside the standard WinRM
 bootstrap by design:
 
-- **NVIDIA driver updates** — TinyNvidiaUpdateChecker itself is installed
-  by the `desktop_apps` role, but actually *running* it to swap drivers
-  is deliberately manual: the swap is destructive to in-flight gaming
-  sessions and CUDA workloads, so you choose when it runs. See
+- **NVIDIA driver updates** — automatic but cautious: a 05:00 scheduled
+  task installs new drivers (driver only, no NVIDIA App) when nothing is
+  using the GPU, waking shrike and putting it back to sleep. See
   [docs/maintenance.md](docs/maintenance.md).
 - **Unattended autologon** — see `docs/unattended.md`. Configured once
   via Sysinternals Autologon; LSA-stored credential, not re-applied
@@ -190,25 +189,6 @@ often in use), and set `LaunchOptions` with a VDF parser. Some of the
 file syncs to Steam Cloud, so check that values stick. Launch options
 for non-Steam shortcuts live in `shortcuts.vdf` and stay with
 BoilR.
-
-### Automate NVIDIA driver updates
-
-TinyNvidiaUpdateChecker is already installed by `desktop_apps`
-(winget), but running it is manual on purpose (see
-`docs/maintenance.md`): a driver swap drops video and kills games and
-CUDA work. Automate the run with a scheduled task as mail, in the
-desktop session (the NVIDIA installer needs one), e.g. nightly or at
-idle. The task should run only when it's safe, and otherwise wait for
-the next trigger:
-
-- no Steam game running (`RunningAppID` 0, as Refresh ROMs checks);
-- no CUDA work (`nvidia-smi` lists no compute processes);
-- no Sunshine or Remote Play stream connected.
-
-A gentler first step is check-only: run without `--confirm-dl` and
-notify when an update is available. Either way, update
-`docs/maintenance.md` and README "Platform limitations", which
-describe the manual run as deliberate.
 
 
 ## Guest shares

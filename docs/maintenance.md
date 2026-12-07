@@ -15,42 +15,51 @@ because the official GeForce Experience client requires an account and
 adds telemetry; TNUC is a tiny standalone CLI/GUI that talks to the same
 NVIDIA endpoint.
 
-### Run it
+### Automatic updates
 
-On shrike, from an interactive PowerShell (does not have to be elevated;
-the installer it spawns prompts for UAC):
+The `desktop_apps` role schedules them (`playbooks/shrike-desktop-apps.yml`):
+a scheduled task, **NVIDIA driver update**, runs daily at 05:00
+(`nvidia_driver_update_time`) as mail, waking shrike from sleep if
+needed. It runs `nvidia-driver-update.ps1`, deployed to mail's
+`%LOCALAPPDATA%\shrike\`, which:
+
+1. **Skips** (and leaves shrike awake) if anything is using it: a Steam
+   game running, CUDA work in `nvidia-smi`, a process in
+   `nvidia_driver_blocking_processes` (OBS, ffmpeg: relay recordings),
+   or a Sunshine client connected.
+2. Runs `TinyNvidiaUpdateChecker --quiet --noprompt --confirm-dl`. If a
+   new driver is out it downloads it and installs **only the driver
+   components** in `nvidia_driver_components` (`Display.Driver`,
+   `HDAudio`), never the NVIDIA App or GeForce Experience, via
+   TinyNvidiaUpdateChecker's minimal install. That needs 7-Zip (also in
+   `desktop_packages`); without it the script refuses to run, as
+   TinyNvidiaUpdateChecker would otherwise fall back to the full
+   installer.
+3. If this run woke shrike, puts it back to sleep, unless something is
+   now using it or someone has touched it since the run started.
+
+The role also writes TinyNvidiaUpdateChecker's settings
+(`%LOCALAPPDATA%\TinyNvidiaUpdateChecker\app.config`: minimal install,
+the components, Game Ready drivers) and allows wake timers in the
+active power plan. A missed run (shrike off rather than asleep) isn't
+made up later; the next night tries again.
+
+Output is appended to `nvidia-driver-update.log` next to the script. To
+see the last run: Task Scheduler → **NVIDIA driver update** → History,
+or the end of the log.
+
+### Run it by hand
+
+On shrike, from an interactive PowerShell:
 
 ```powershell
 TinyNvidiaUpdateChecker --quiet --noprompt --confirm-dl
 ```
 
-Flags:
-
-- `--quiet` — suppress the "no update needed" splash
-- `--noprompt` — do not pause for keypress on exit
-- `--confirm-dl` — download and install without further interaction
-
-If a driver update is found it downloads (~700 MB-1 GB) and runs NVIDIA's
+It uses the same settings, so it also installs the driver only. If a
+driver update is found it downloads (~700 MB-1 GB) and runs NVIDIA's
 silent installer. The installer briefly drops video while the driver
-swaps; if you're streaming via Steam Remote Play, the client will
-reconnect once the display comes back.
-
-### Cadence
-
-Run after a release cycle of any of:
-
-- A Steam game posts driver-required notes
-- `homelab-demucs` starts erroring on CUDA initialisation
-- You're rebuilding shrike from a fresh install
-
-There's no scheduled trigger and that's deliberate — a driver swap mid
-gaming session or mid CUDA workload is destructive, so you want to
-choose when it runs.
-
-### Why this isn't in the playbook
-
-TNUC the binary _is_ installed by the `desktop_apps` role (via winget
-over the SSH-as-mail transport), but the actual `--confirm-dl` run is
-left manual on purpose: a driver swap kills any in-flight gaming
-session or CUDA workload, so you choose when it runs. See README
-"Platform limitations".
+swaps; a Steam Remote Play or Moonlight client reconnects once the
+display comes back. Run it by hand when you want a driver now, e.g. a
+game posts driver-required notes, or `homelab-demucs` starts erroring
+on CUDA initialisation.

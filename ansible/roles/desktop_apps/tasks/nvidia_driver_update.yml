@@ -1,0 +1,100 @@
+---
+# Unattended NVIDIA driver updates (see nvidia_driver_* in
+# defaults/main.yml and docs/maintenance.md): a daily scheduled task
+# runs files/nvidia-driver-update.ps1, which runs TinyNvidiaUpdateChecker
+# (installed by winget) for a driver-only minimal install, when nothing
+# is using the GPU.
+
+# TinyNvidiaUpdateChecker settings, in its app.config. Any setting
+# missing from it opens a dialog, which would hang an unattended run, so
+# all of them are set. Other keys in the file are left alone.
+- name: Configure TinyNvidiaUpdateChecker
+  ansible.builtin.raw: >-
+    $ErrorActionPreference = 'Stop';
+    $dir = Join-Path $env:LOCALAPPDATA 'TinyNvidiaUpdateChecker';
+    $file = Join-Path $dir 'app.config';
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null;
+    if (Test-Path $file) { [xml]$doc = Get-Content -Raw $file }
+    else { [xml]$doc = '<?xml version="1.0" encoding="utf-8"?><configuration><appSettings /></configuration>' };
+    $app = $doc.SelectSingleNode('/configuration/appSettings');
+    if (-not $app) { $app = $doc.DocumentElement.AppendChild($doc.CreateElement('appSettings')) };
+    $changed = @();
+    $want = '{{ nvidia_tnuc_settings | to_json }}' | ConvertFrom-Json;
+    foreach ($s in $want.PSObject.Properties) {
+      $node = $app.SelectSingleNode("add[@key='" + $s.Name + "']");
+      if (-not $node) {
+        $node = $app.AppendChild($doc.CreateElement('add'));
+        $node.SetAttribute('key', $s.Name); $node.SetAttribute('value', $s.Value); $changed += $s.Name
+      } elseif ($node.GetAttribute('value') -ne $s.Value) {
+        $node.SetAttribute('value', $s.Value); $changed += $s.Name
+      }
+    };
+    if (-not $changed) { Write-Output 'unchanged'; exit 0 };
+    $doc.Save($file);
+    Write-Output ('changed: ' + ($changed -join ', '))
+  register: tnuc_config_result
+  changed_when: "'changed' in (tnuc_config_result.stdout | default(''))"
+  vars:
+    nvidia_tnuc_settings:
+      'Check for Updates': 'false'
+      'Minimal install': 'true'
+      'Driver type': "{{ nvidia_driver_type }}"
+      'Minimal install components': "{{ nvidia_driver_components | join(', ') }}"
+
+# The task wakes shrike from sleep, which needs wake timers allowed in
+# the active power plan (on mains power; 1 = enable).
+- name: Allow wake timers
+  ansible.builtin.raw: >-
+    $ErrorActionPreference = 'Stop';
+    $q = powercfg /query SCHEME_CURRENT SUB_SLEEP RTCWAKE | Out-String;
+    if ($q -match 'Current AC Power Setting Index:\s+0x0*1\s') { Write-Output 'unchanged'; exit 0 };
+    powercfg /setacvalueindex SCHEME_CURRENT SUB_SLEEP RTCWAKE 1;
+    powercfg /setactive SCHEME_CURRENT;
+    Write-Output 'changed: wake timers enabled'
+  register: wake_timers_result
+  changed_when: "'changed' in (wake_timers_result.stdout | default(''))"
+
+- name: Find mail's app data folder for the NVIDIA update script
+  ansible.builtin.raw: $env:LOCALAPPDATA
+  register: nvidia_local_appdata_result
+  changed_when: false
+
+- name: Set the NVIDIA update script path
+  ansible.builtin.set_fact:
+    nvidia_update_script: "{{ nvidia_local_appdata_result.stdout | trim }}\\shrike\\nvidia-driver-update.ps1"
+
+- name: Create the NVIDIA update script folder
+  ansible.windows.win_file:
+    path: "{{ nvidia_update_script | win_dirname }}"
+    state: directory
+
+- name: Deploy the NVIDIA update script
+  ansible.windows.win_copy:
+    src: nvidia-driver-update.ps1
+    dest: "{{ nvidia_update_script }}"
+
+# As mail, in its signed-in session (autologon keeps one; sleep keeps
+# it), elevated so the NVIDIA installer runs without a UAC prompt.
+# Not started late if a run was missed (e.g. shrike was off): a missed
+# night waits for the next.
+- name: Register the NVIDIA driver update scheduled task
+  community.windows.win_scheduled_task:
+    name: NVIDIA driver update
+    description: Driver-only NVIDIA update with TinyNvidiaUpdateChecker when the GPU is idle; wakes shrike and puts it back to sleep (deployed by Ansible)
+    actions:
+      - path: powershell.exe
+        arguments: >-
+          -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden
+          -File "{{ nvidia_update_script }}"
+          -BlockingProcesses "{{ nvidia_driver_blocking_processes | join(',') }}"
+    triggers:
+      - type: daily
+        start_boundary: "2026-01-01T{{ nvidia_driver_update_time }}:00"
+    username: "{{ ansible_user }}"
+    logon_type: interactive_token
+    run_level: highest
+    wake_to_run: true
+    start_when_available: false
+    execution_time_limit: PT2H
+    multiple_instances: 2                      # ignore a start while one runs
+    enabled: true

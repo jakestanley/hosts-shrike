@@ -9,6 +9,7 @@
 # (msstore entries always need one — they use numeric ids).
 desktop_packages:
   # winget source
+  - { id: '7zip.7zip',                            source: 'winget' }  # 7-Zip (for NVIDIA driver-only updates)
   - { id: 'AgileBits.1Password',                  source: 'winget' }
   - { id: 'Amazon.Games',                         source: 'winget' }  # Amazon Games (for BoilR)
   - { id: 'Discord.Discord',                      source: 'winget' }
@@ -110,3 +111,21 @@ start_menu_shortcuts:
   - name: 'BoilR'
     paths:
       - '%LOCALAPPDATA%\Programs\BoilR\BoilR.exe'
+
+# Unattended NVIDIA driver updates (tasks/nvidia_driver_update.yml): a
+# daily scheduled task, waking shrike from sleep, runs
+# TinyNvidiaUpdateChecker for a minimal install of just these driver
+# components (never the NVIDIA App), and only when nothing is using the
+# GPU. See docs/maintenance.md.
+nvidia_driver_update_time: '05:00'             # HH:MM, local time
+nvidia_driver_type: 'grd'                      # Game Ready; 'sd' for Studio
+# Component folders in NVIDIA's installer. HDAudio is the driver for
+# sound over HDMI/DisplayPort.
+nvidia_driver_components:
+  - 'Display.Driver'
+  - 'HDAudio'
+# Processes that mean the GPU is busy beyond what nvidia-smi reports
+# (relay recordings run OBS/ffmpeg).
+nvidia_driver_blocking_processes:
+  - 'obs64'
+  - 'ffmpeg'
