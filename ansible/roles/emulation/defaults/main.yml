@@ -31,6 +31,8 @@ emulation_systems:
     bios: 'bios\ps2'
     bios_dest: 'pcsx2\bios'
     roms: 'roms\ps2'
-    # From SRM's "Sony PlayStation 2 - Retroarch - PCSX2" preset.
-    extensions: ['7z', 'bin', 'chd', 'ciso', 'cso', 'dump', 'elf', 'gz',
-                 'img', 'iso', 'm3u', 'mdf', 'nrg', 'zip']
+    # SRM's "Sony PlayStation 2 - Retroarch - PCSX2" preset, minus 7z:
+    # LRPS2 can't read 7z, so RetroArch would unpack the whole archive
+    # on every launch.
+    extensions: ['bin', 'chd', 'ciso', 'cso', 'dump', 'elf', 'gz', 'img',
+                 'iso', 'm3u', 'mdf', 'nrg', 'zip']
