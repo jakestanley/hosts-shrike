@@ -171,6 +171,24 @@ access works as-is, but an authenticated share needs credentials passed
 to `New-PSDrive -Credential`, since the key-auth session has none to
 forward. Skip without failing when the source is unreachable.
 
+### Verify BoilR
+
+BoilR (`desktop_apps`, GitHub release) is installed but not yet tried.
+Check that it adds Epic games to Steam, and that the Steam overlay and
+Steam Input attach to the game, not the Epic launcher.
+
+### Automate Steam launch options
+
+Launch options for Steam games live in mail's
+`userdata\<account id>\config\localconfig.vdf` (`apps > <appid> >
+LaunchOptions`). Steam rewrites the file when it exits, so a task must
+only edit it while Steam is closed. The task would take a list of
+appid → options, skip with a message if Steam is running (shrike is
+often in use), and set `LaunchOptions` with a VDF parser. Some of the
+file syncs to Steam Cloud, so check that values stick. Launch options
+for non-Steam shortcuts live in `shortcuts.vdf` and stay with
+BoilR/UWPHook.
+
 
 ## Guest shares
 
