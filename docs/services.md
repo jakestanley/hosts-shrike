@@ -31,11 +31,17 @@ ansible-playbook playbooks/shrike-bootstrap.yml \
 
 ## homelab-relay
 
-- **Never run the services role during a broadcast.** It passes `-Restart`
-  to every `up.ps1`, which restarts all of the relay's NSSM services and
-  drops the stream. To change relay config mid-broadcast, edit `.env` on
-  shrike and run `C:\homelab\homelab-relay\scripts\up.ps1` without
-  `-Restart` (elevated). That restarts only what changed.
+- **Restarts only when needed.** The role runs each repo's `up.ps1`
+  without `-Restart`, which leaves running services alone (the relay's
+  restarts only services whose settings changed). It adds `-Restart`,
+  which restarts all of a repo's services and, for the relay, drops the
+  stream, only for a repo that just got new code or a new `.env`. So a
+  bootstrap with nothing new for the relay is safe during a broadcast; one
+  that pulls new relay code isn't. To restart everything anyway:
+  `-e services_restart=true`.
+- **To change relay config mid-broadcast,** edit `.env` on shrike and run
+  `C:\homelab\homelab-relay\scripts\up.ps1` without `-Restart`
+  (elevated). That restarts only what changed.
 - **`INGEST_KEY` is set by hand, once.** It must equal batw's
   `STREAM_KEY_LIVE` (letters, digits, `_ . -` only), and `up.ps1` refuses
   the `.env.example` placeholder. The first deploy clones and seeds `.env`,

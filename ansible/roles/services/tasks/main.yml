@@ -66,6 +66,7 @@
     cmd: git clone {{ item.url }} {{ services_root }}\{{ item.name }}
     creates: "{{ services_root }}\\{{ item.name }}\\.git"
   loop: "{{ homelab_services }}"
+  register: git_clone
 
 - name: Fast-forward existing service repositories
   ansible.windows.win_command:
@@ -119,12 +120,28 @@
       $Ansible.Changed = $true
       $Ansible.Result  = @{ python = $python; ollama = $ollama }
   loop: "{{ homelab_services }}"
+  register: env_seed
 
+# Repos whose running processes are stale: new code (cloned or pulled)
+# or a newly seeded .env. Only these get up.ps1 -Restart.
+- name: Work out which services need a restart
+  ansible.builtin.set_fact:
+    services_to_restart: >-
+      {{ (git_clone.results + git_pull.results + env_seed.results)
+         | selectattr('changed') | map(attribute='item.name') | unique | list }}
+
+# up.ps1 installs or updates each repo's NSSM services. Without -Restart
+# it leaves running ones alone (the relay's restarts only services whose
+# settings changed), so it's safe to run any time. -Restart, which
+# restarts every service the repo has, is passed only for repos with new
+# code or a new .env (above), or for all of them with
+# -e services_restart=true. A relay restart drops a live stream: never
+# run the role with new relay code during a broadcast.
 - name: Install or update NSSM services via each repo's up.ps1
-  # -Restart forces the running process to pick up updated AppEnvironmentExtra
-  # and pulled code. up.ps1 only restarts when explicitly asked; without this
-  # flag, redeploys silently leave the old process running with stale env.
-  ansible.windows.win_shell: .\scripts\up.ps1 -Restart
+  ansible.windows.win_shell: >-
+    .\scripts\up.ps1{{ ' -Restart' if ((services_restart | bool) or item.name in services_to_restart) else '' }}
   args:
     chdir: "{{ services_root }}\\{{ item.name }}"
   loop: "{{ homelab_services }}"
+  loop_control:
+    label: "{{ item.name }}{{ ' (restart)' if ((services_restart | bool) or item.name in services_to_restart) else '' }}"
