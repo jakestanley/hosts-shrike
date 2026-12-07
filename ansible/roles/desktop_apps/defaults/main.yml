@@ -83,6 +83,17 @@ github_release_packages:
     sha256: 'd2a295157b51fc32928e1c1de7917286f3f0d2228ff6992c746d9801b8759475'
     install_as: 'Steam ROM Manager.exe'
 
+  # Steam ROM Manager's command line, used by the emulation role to
+  # create parsers. Same release as the app above: bump the two
+  # together. Its own install dir (one install marker per dir); the
+  # emulation role points it at the app's data with SRM_USER_DATA_DIR.
+  - name: 'srm-cli'
+    repo: 'SteamGridDB/steam-rom-manager'
+    version: 'v2.6.3'
+    asset: 'srm-cli-2.6.3-win-x64.exe'
+    sha256: '2b596667c4f8c9f45673864d503ab14bcbd6f0512baea38f7c4eb83d089694a5'
+    install_as: 'srm-cli.exe'
+
 # GitHub release apps no longer wanted, by install dir name. Their
 # install dir (%LOCALAPPDATA%\Programs\<name>) and Start menu shortcut
 # are deleted (tasks/remove.yml). Steam shortcuts the app added, and
