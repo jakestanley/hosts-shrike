@@ -193,6 +193,25 @@ file syncs to Steam Cloud, so check that values stick. Launch options
 for non-Steam shortcuts live in `shortcuts.vdf` and stay with
 BoilR.
 
+### Automate NVIDIA driver updates
+
+TinyNvidiaUpdateChecker is already installed by `desktop_apps`
+(winget), but running it is manual on purpose (see
+`docs/maintenance.md`): a driver swap drops video and kills games and
+CUDA work. Automate the run with a scheduled task as mail, in the
+desktop session (the NVIDIA installer needs one), e.g. nightly or at
+idle. The task should run only when it's safe, and otherwise wait for
+the next trigger:
+
+- no Steam game running (`RunningAppID` 0, as Refresh ROMs checks);
+- no CUDA work (`nvidia-smi` lists no compute processes);
+- no Sunshine or Remote Play stream connected.
+
+A gentler first step is check-only: run without `--confirm-dl` and
+notify when an update is available. Either way, update
+`docs/maintenance.md` and README "Platform limitations", which
+describe the manual run as deliberate.
+
 
 ## Guest shares
 
