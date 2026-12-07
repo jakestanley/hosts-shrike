@@ -87,6 +87,7 @@
           -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden
           -File "{{ nvidia_update_script }}"
           -BlockingProcesses "{{ nvidia_driver_blocking_processes | join(',') }}"
+          -StopServices "{{ nvidia_driver_stop_services | join(',') }}"
     triggers:
       - type: daily
         start_boundary: "2026-01-01T{{ nvidia_driver_update_time }}:00"

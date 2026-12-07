@@ -129,3 +129,9 @@ nvidia_driver_components:
 nvidia_driver_blocking_processes:
   - 'obs64'
   - 'ffmpeg'
+# Windows services stopped for the update and started again after it:
+# always-on services that hold the GPU (a CUDA context) even when idle,
+# which would otherwise block every run. ollama is the services role's
+# NSSM service.
+nvidia_driver_stop_services:
+  - 'ollama'

@@ -24,10 +24,12 @@ needed. It runs `nvidia-driver-update.ps1`, deployed to mail's
 `%LOCALAPPDATA%\shrike\`, which:
 
 1. **Skips** (and leaves shrike awake) if anything is using it: a Steam
-   game running, CUDA work in `nvidia-smi`, a process in
-   `nvidia_driver_blocking_processes` (OBS, ffmpeg: relay recordings),
-   or a Sunshine client connected.
-2. Runs `TinyNvidiaUpdateChecker --quiet --noprompt --confirm-dl`. If a
+   game running, a process in `nvidia_driver_blocking_processes` (OBS,
+   ffmpeg: relay recordings), or a Sunshine client connected.
+2. Stops the services in `nvidia_driver_stop_services` (ollama), which
+   hold the GPU even when idle, and starts them again once the update
+   is done. If anything else still has CUDA work running, it skips.
+3. Runs `TinyNvidiaUpdateChecker --quiet --noprompt --confirm-dl`. If a
    new driver is out it downloads it and installs **only the driver
    components** in `nvidia_driver_components` (`Display.Driver`,
    `HDAudio`), never the NVIDIA App or GeForce Experience, via
@@ -35,7 +37,7 @@ needed. It runs `nvidia-driver-update.ps1`, deployed to mail's
    `desktop_packages`); without it the script refuses to run, as
    TinyNvidiaUpdateChecker would otherwise fall back to the full
    installer.
-3. If this run woke shrike, puts it back to sleep, unless something is
+4. If this run woke shrike, puts it back to sleep, unless something is
    now using it or someone has touched it since the run started.
 
 The role also writes TinyNvidiaUpdateChecker's settings
