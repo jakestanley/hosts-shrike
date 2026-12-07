@@ -45,13 +45,20 @@ function Get-Blocker {
     return $null
 }
 
-# Processes holding the GPU for CUDA (a driver swap kills them), or $null.
-function Get-CudaWork {
+# Whether the GPU is doing real work, or $null. Sampled over 30 seconds:
+# an idle desktop reads near 0%, CUDA work, rendering or a game far
+# more. (nvidia-smi's per-process list is no use on Windows: every
+# process that draws anything shows up in it, down to dwm.exe.)
+function Get-GpuBusy {
     $smi = Join-Path $env:SystemRoot 'System32\nvidia-smi.exe'
     if (-not (Test-Path $smi)) { return 'nvidia-smi not found, so GPU use can''t be checked' }
-    $compute = @(& $smi --query-compute-apps=pid,process_name --format=csv,noheader |
-        Where-Object { $_ -and $_ -notmatch 'No running processes' })
-    if ($compute) { return "CUDA work is running ($($compute -join '; '))" }
+    $samples = foreach ($i in 1..15) {
+        [int](& $smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | Select-Object -First 1)
+        Start-Sleep -Seconds 2
+    }
+    $average = ($samples | Measure-Object -Average).Average
+    Write-Host ("GPU utilisation over 30s: average {0:N1}% (samples: {1})" -f $average, ($samples -join ' '))
+    if ($average -ge 10) { return ("the GPU is busy ({0:N0}% average)" -f $average) }
     return $null
 }
 
@@ -77,7 +84,7 @@ public static class ShrikeIdle {
 # The update itself; returns an exit code. Called with the services
 # already stopped.
 function Invoke-Update {
-    $reason = Get-CudaWork
+    $reason = Get-GpuBusy
     if ($reason) { Write-Host "Skipping: $reason"; return 0 }
 
     $tnuc = (Get-Command TinyNvidiaUpdateChecker -ErrorAction SilentlyContinue).Source
@@ -137,8 +144,7 @@ try {
 
 # Did this run wake shrike? Windows logs a resume (Power-Troubleshooter
 # event 1) when it wakes; one from just before this run started means
-# the task's wake timer did it. (No CUDA check here: the restarted
-# services hold the GPU again.)
+# the task's wake timer did it.
 $wake = Get-WinEvent -FilterHashtable @{
     LogName = 'System'; ProviderName = 'Microsoft-Windows-Power-Troubleshooter'; Id = 1
 } -MaxEvents 1 -ErrorAction SilentlyContinue

@@ -25,10 +25,12 @@ needed. It runs `nvidia-driver-update.ps1`, deployed to mail's
 
 1. **Skips** (and leaves shrike awake) if anything is using it: a Steam
    game running, a process in `nvidia_driver_blocking_processes` (OBS,
-   ffmpeg: relay recordings), or a Sunshine client connected.
+   ffmpeg: relay recordings; DaVinci Resolve: unsaved work), or a
+   Sunshine client connected.
 2. Stops the services in `nvidia_driver_stop_services` (ollama), which
    hold the GPU even when idle, and starts them again once the update
-   is done. If anything else still has CUDA work running, it skips.
+   is done. Then it samples GPU utilisation for 30 seconds and skips if
+   the average is 10% or more (CUDA work, rendering).
 3. Runs `TinyNvidiaUpdateChecker --quiet --noprompt --confirm-dl`. If a
    new driver is out it downloads it and installs **only the driver
    components** in `nvidia_driver_components` (`Display.Driver`,
