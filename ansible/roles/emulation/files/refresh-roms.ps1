@@ -54,6 +54,49 @@ $bigPicture = [bool](Get-Process -ErrorAction SilentlyContinue |
     Where-Object { $_.MainWindowTitle -eq 'Steam Big Picture Mode' })
 $wasRunning = [bool](Get-Process steam -ErrorAction SilentlyContinue)
 
+# What's about to happen, before anything changes: each enabled parser
+# (from SRM's own parser file, read only), its ROM folder and the files
+# in it. srm-cli then picks the games out of those by file type.
+$configFile = Join-Path $env:SRM_USER_DATA_DIR 'userConfigurations.json'
+$parsers = @()
+if (Test-Path $configFile) {
+    # Assigned first: PowerShell 5.1's ConvertFrom-Json passes a JSON
+    # array down the pipeline as one object.
+    $all = Get-Content $configFile -Raw | ConvertFrom-Json
+    $parsers = @($all | Where-Object { -not $_.disabled })
+}
+if (-not $parsers) { Fail "No enabled Steam ROM Manager parsers in $configFile" }
+
+Write-Host ''
+Write-Host 'Enabled Steam ROM Manager parsers:'
+foreach ($p in $parsers) {
+    Write-Host "  $($p.configTitle) ($($p.parserType))"
+    if (-not $p.romDirectory) { continue }
+    if (-not (Test-Path -LiteralPath $p.romDirectory)) {
+        Write-Host "    $($p.romDirectory): not reachable, nothing will be added" -ForegroundColor Yellow
+        continue
+    }
+    $files = @(Get-ChildItem -LiteralPath $p.romDirectory -File |
+        Where-Object { -not $_.Name.StartsWith('.') } | Sort-Object Name)
+    Write-Host "    $($p.romDirectory): $($files.Count) files"
+    foreach ($f in $files) { Write-Host "      $($f.Name)" }
+}
+Write-Host ''
+if ($wasRunning) {
+    $mode = if ($bigPicture) { 'Big Picture' } else { 'desktop' }
+    Write-Host "Steam is running ($mode mode): it will be closed, then started again."
+} else {
+    Write-Host 'Steam is not running: it will be left closed.'
+}
+if (-not $Unattended) {
+    # No keypress needed (this may be run from Big Picture with a
+    # controller): a pause to read, and Ctrl+C or closing the window
+    # cancels with nothing changed.
+    Write-Host 'Starting in 10 seconds; close this window to cancel.'
+    Start-Sleep -Seconds 10
+}
+Write-Host ''
+
 if ($wasRunning) {
     Write-Host 'Closing Steam...'
     Start-Process $steamExe -ArgumentList '-shutdown'
@@ -84,4 +127,4 @@ if ($wasRunning) {
 
 if ($addExit -ne 0) { Fail "srm-cli add failed with exit code $addExit" }
 Write-Host 'Done'
-if ($Unattended) { Stop-Transcript | Out-Null } else { Start-Sleep -Seconds 3 }
+if ($Unattended) { Stop-Transcript | Out-Null } else { Start-Sleep -Seconds 15 }
