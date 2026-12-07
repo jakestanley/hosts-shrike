@@ -10,17 +10,21 @@
     src: "{{ trust_ca_src }}"
     dest: C:\Windows\Temp\stanley-homelab-root-ca.crt
 
+# Looked up by the staged file's own thumbprint: the SHA-1 one Windows
+# uses in certificate store paths (a SHA-256 fingerprint never matches,
+# so the cert would be re-imported on every run).
 - name: Import Stanley Homelab Root CA into LocalMachine\Root if absent
   ansible.windows.win_powershell:
     script: |
-      $thumb = '4BE064302BAE16B18A8B0F0CF3CE3079EB575E892459EE3932DA007E62128317'
+      $file = 'C:\Windows\Temp\stanley-homelab-root-ca.crt'
+      $thumb = (New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 $file).Thumbprint
       $existing = Get-ChildItem -Path "Cert:\LocalMachine\Root\$thumb" -ErrorAction SilentlyContinue
       if ($existing) {
         $Ansible.Changed = $false
         $Ansible.Result  = @{ status = 'already-trusted'; subject = $existing.Subject }
         return
       }
-      $imp = Import-Certificate -FilePath 'C:\Windows\Temp\stanley-homelab-root-ca.crt' -CertStoreLocation 'Cert:\LocalMachine\Root'
+      $imp = Import-Certificate -FilePath $file -CertStoreLocation 'Cert:\LocalMachine\Root'
       $Ansible.Changed = $true
       $Ansible.Result  = @{ status = 'imported'; subject = $imp.Subject; thumbprint = $imp.Thumbprint }
 
