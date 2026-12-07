@@ -181,6 +181,11 @@ file syncs to Steam Cloud, so check that values stick. Launch options
 for non-Steam shortcuts live in `shortcuts.vdf` and stay with
 BoilR.
 
+Options to set once it exists:
+
+- DOOM (2016), appid 379720: `+com_skipIntroVideo 1` (skips the intro
+  videos).
+
 
 ## Guest shares
 
