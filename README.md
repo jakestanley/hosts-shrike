@@ -171,7 +171,7 @@ Game Pass games: check those come through too.
 
 ### Verify Steam ROM Manager
 
-Set `emulation_share`, then, with Steam closed, run
+With Steam closed, run
 `shrike-desktop-apps.yml` and `shrike-emulation.yml`. Steam ROM
 Manager should have a PlayStation 2 parser that previews games from the
 NAS (if it can't read the UNC path, map a drive), and the run should

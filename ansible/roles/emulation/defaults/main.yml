@@ -9,7 +9,7 @@ emulation_winget_packages:
 # NAS share holding the ROMs and BIOS dumps, read with guest access:
 # the SSH session has no credentials to pass. Empty, or unreachable
 # from shrike, skips the BIOS copy and Steam ROM Manager parsers.
-emulation_share: ''                            # e.g. '\\nas.stanley.arpa\games'
+emulation_share: '\\adler.stanley.arpa\media'
 
 # One entry per system:
 #   name       display name
