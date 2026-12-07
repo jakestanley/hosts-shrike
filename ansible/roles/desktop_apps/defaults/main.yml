@@ -39,8 +39,10 @@ desktop_packages:
   # EpicGames.EpicGamesLauncher is excluded as well: its winget install
   # failed on shrike, and that stopped the rest of the role. Epic is
   # installed by hand and updates itself.
-  # SteamGridDB.RomManager's installer fails the same way, so Steam ROM
-  # Manager comes from GitHub releases (github_release_packages).
+  # SteamGridDB.RomManager (the Steam ROM Manager app) is excluded:
+  # its installer fails over SSH-as-mail like itch's, and the app isn't
+  # needed. Only its command line, srm-cli, is installed, from GitHub
+  # releases (github_release_packages).
 
   # Microsoft Store (msstore source uses opaque ProductIds)
   - { id: '9MV0B5HZVK9Z',                         source: 'msstore' }   # Xbox app
