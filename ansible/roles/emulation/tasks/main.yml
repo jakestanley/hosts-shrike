@@ -1,5 +1,5 @@
 ---
-# RetroArch from winget, plus its libretro cores.
+# RetroArch from winget, plus a libretro core per system.
 - name: Install emulation winget packages
   ansible.builtin.include_role:
     name: desktop_apps
@@ -9,18 +9,32 @@
 
 # RetroArch's install dir comes from its uninstall entry (key
 # "RetroArch", written to the 32-bit registry view by its NSIS
-# installer), so a non-default install location still works. A core
-# already in cores\ is left alone, so updates made from RetroArch's
-# Online Updater survive re-runs.
-- name: Install RetroArch core
+# installer), so a non-default install location still works. Empty if
+# RetroArch isn't installed; the tasks below then skip.
+- name: Find RetroArch's install dir
   ansible.builtin.raw: >-
-    $ErrorActionPreference = 'Stop';
     $keys = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\RetroArch',
     'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\RetroArch';
     $uninst = $keys | ForEach-Object { (Get-ItemProperty $_ -ErrorAction SilentlyContinue).UninstallString } | Select-Object -First 1;
-    if (-not $uninst) { Write-Output 'RetroArch not installed; skipping'; exit 0 };
-    $dir = Split-Path ($uninst.Trim('"'));
-    $cores = Join-Path $dir 'cores';
+    if ($uninst) { Split-Path ($uninst.Trim('"')) }
+  register: retroarch_dir_result
+  changed_when: false
+
+- name: Set RetroArch's install dir
+  ansible.builtin.set_fact:
+    retroarch_dir: "{{ retroarch_dir_result.stdout | trim }}"
+
+- name: Report RetroArch missing
+  ansible.builtin.debug:
+    msg: RetroArch not installed; skipping cores, BIOS and parsers
+  when: not retroarch_dir
+
+# A core already in cores\ is left alone, so updates made from
+# RetroArch's Online Updater survive re-runs.
+- name: Install RetroArch core
+  ansible.builtin.raw: >-
+    $ErrorActionPreference = 'Stop';
+    $cores = Join-Path '{{ retroarch_dir }}' 'cores';
     $dll = '{{ item }}_libretro.dll';
     if (Test-Path (Join-Path $cores $dll)) { Write-Output 'unchanged'; exit 0 };
     $tmp = Join-Path $env:TEMP ('core-' + [guid]::NewGuid());
@@ -38,5 +52,6 @@
       Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
     }
   register: retroarch_core_results
-  loop: "{{ retroarch_cores }}"
+  loop: "{{ emulation_systems | map(attribute='core') | unique }}"
+  when: retroarch_dir | length > 0
   changed_when: "'changed' in (retroarch_core_results.stdout | default(''))"

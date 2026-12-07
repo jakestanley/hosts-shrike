@@ -11,12 +11,12 @@ installs:
 
 RetroArch's installer adds its own Start menu entry.
 
-Cores are listed in `retroarch_cores` in
-`ansible/roles/emulation/defaults/main.yml`, by core name
-(`<name>_libretro.dll`, e.g. `pcsx2`). They come from libretro's
-nightly buildbot and aren't pinned: the role installs a core once if
-it's missing and never replaces it, so update cores from RetroArch's
-**Online Updater → Update Installed Cores**.
+Systems are listed in `emulation_systems` in
+`ansible/roles/emulation/defaults/main.yml`, each with the core that
+runs it, by core name (`<core>_libretro.dll`, e.g. `pcsx2`). Cores
+come from libretro's nightly buildbot and aren't pinned: the role
+installs a core once if it's missing and never replaces it, so update
+cores from RetroArch's **Online Updater → Update Installed Cores**.
 
 ## Not managed
 

@@ -93,9 +93,10 @@ portable, and `doom_runner_engines`. See `docs/doom.md`.
 ### Emulation
 
 RetroArch lives in the `emulation` role (`playbooks/shrike-emulation.yml`),
-installed with desktop_apps' winget step. Add a libretro core by its
-name (`<name>_libretro.dll`) to `retroarch_cores` in
-`ansible/roles/emulation/defaults/main.yml`. See `docs/emulation.md`.
+installed with desktop_apps' winget step. A system is one entry in
+`emulation_systems` in `ansible/roles/emulation/defaults/main.yml`,
+naming its libretro core (`<core>_libretro.dll`). See
+`docs/emulation.md`.
 
 ## Desktop apps: winget install hangs on MSIX packages
 

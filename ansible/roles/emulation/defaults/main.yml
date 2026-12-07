@@ -6,10 +6,11 @@
 emulation_winget_packages:
   - { id: 'Libretro.RetroArch', source: 'winget' }
 
-# libretro cores installed into RetroArch's cores dir, by core name
-# (<name>_libretro.dll). Fetched from libretro's nightly buildbot, as
-# the stable builds only ship every core in one 7z. Not pinned: a core
-# is installed once if missing and left alone after that; update it
-# from RetroArch's Online Updater.
-retroarch_cores:
-  - 'pcsx2'                                    # LRPS2 (PlayStation 2)
+# One entry per system. `core` is the libretro core RetroArch runs it
+# with (<core>_libretro.dll), fetched from libretro's nightly buildbot,
+# as the stable builds only ship every core in one 7z. Cores aren't
+# pinned: a core is installed once if missing and left alone after
+# that; update it from RetroArch's Online Updater.
+emulation_systems:
+  - name: 'PlayStation 2'
+    core: 'pcsx2'                              # LRPS2
