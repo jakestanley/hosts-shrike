@@ -6,11 +6,16 @@ Remote Play surface consistent across rebuilds.
 
 ## What the role does
 
-- **Steam Remote Play registry** — sets `EnableRemotePlay=1` under
-  `HKCU:\Software\Valve\Steam` and pins the server port range to start
-  at 27031 under `HKCU:\Software\Valve\Steam\Streaming`.
-- **Firewall** — inbound UDP 27031-27036 allowed on domain and private
-  profiles via `community.windows.win_firewall_rule`.
+- **Firewall** — inbound UDP 27031-27036 and TCP 27036-27037 (Steam's
+  Remote Play ports) allowed on domain and private profiles via
+  `community.windows.win_firewall_rule`.
+
+Remote Play itself is switched on in Steam (**Settings → Remote Play**,
+on by default). Steam keeps that setting in its own config, not the
+registry, and its ports are fixed. The role used to write
+`EnableRemotePlay` and `Streaming\ServerPortStart` registry values;
+Steam doesn't read either, and they were written to the `ansible`
+account's registry anyway, so they're gone.
 
 Windows handles real controllers (Xbox / DualSense / DualShock) natively.
 A virtual-bus driver like ViGEmBus is only needed if you use shims

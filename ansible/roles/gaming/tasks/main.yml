@@ -1,21 +1,24 @@
 ---
-- name: Enable Steam Remote Play
-  ansible.windows.win_regedit:
-    path: HKCU:\Software\Valve\Steam
-    name: EnableRemotePlay
-    data: 1
-    type: dword
-- name: Set Steam Remote Play port range
-  ansible.windows.win_regedit:
-    path: HKCU:\Software\Valve\Steam\Streaming
-    name: ServerPortStart
-    data: 27031
-    type: dword
+# Firewall for Steam Remote Play on the host (Steam support, "Required
+# Ports for Steam"): UDP 27031-27036 and TCP 27036-27037. Steam's ports
+# are fixed; they can't be moved to another range. Remote Play itself is
+# switched on in Steam (Settings > Remote Play, on by default), not in
+# the registry.
 - name: Allow Steam Remote Play (UDP 27031-27036)
   community.windows.win_firewall_rule:
     name: Steam Remote Play
     localport: 27031-27036
     protocol: UDP
+    direction: in
+    action: allow
+    enabled: true
+    profiles: [domain, private]
+
+- name: Allow Steam Remote Play (TCP 27036-27037)
+  community.windows.win_firewall_rule:
+    name: Steam Remote Play (TCP)
+    localport: 27036-27037
+    protocol: TCP
     direction: in
     action: allow
     enabled: true
