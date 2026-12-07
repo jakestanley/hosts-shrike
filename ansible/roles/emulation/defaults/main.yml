@@ -6,11 +6,24 @@
 emulation_winget_packages:
   - { id: 'Libretro.RetroArch', source: 'winget' }
 
-# One entry per system. `core` is the libretro core RetroArch runs it
-# with (<core>_libretro.dll), fetched from libretro's nightly buildbot,
-# as the stable builds only ship every core in one 7z. Cores aren't
-# pinned: a core is installed once if missing and left alone after
-# that; update it from RetroArch's Online Updater.
+# NAS share holding the BIOS dumps (and ROMs), read with guest access:
+# the SSH session has no credentials to pass. Empty, or unreachable
+# from shrike, skips the BIOS copy.
+emulation_share: ''                            # e.g. '\\nas.stanley.arpa\games'
+
+# One entry per system:
+#   name       display name
+#   core       libretro core RetroArch runs it with (<core>_libretro.dll)
+#   bios       optional: folder of BIOS files, under emulation_share
+#   bios_dest  where they go, under RetroArch's system\ dir
+#
+# Cores come from libretro's nightly buildbot, as the stable builds
+# only ship every core in one 7z. They aren't pinned: a core is
+# installed once if missing and left alone after that; update it from
+# RetroArch's Online Updater. BIOS files are copied only if missing,
+# never overwritten.
 emulation_systems:
   - name: 'PlayStation 2'
     core: 'pcsx2'                              # LRPS2
+    bios: 'bios\ps2'
+    bios_dest: 'pcsx2\bios'

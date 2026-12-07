@@ -55,3 +55,27 @@
   loop: "{{ emulation_systems | map(attribute='core') | unique }}"
   when: retroarch_dir | length > 0
   changed_when: "'changed' in (retroarch_core_results.stdout | default(''))"
+
+# Top-level files in the system's BIOS folder on the NAS, copied into
+# RetroArch's system dir. A file already there is never overwritten.
+# An unreachable share (shrike off the LAN, NAS down, or Windows
+# refusing guest access) skips without failing.
+- name: Copy BIOS files
+  ansible.builtin.raw: >-
+    $ErrorActionPreference = 'Stop';
+    $src = Join-Path '{{ emulation_share }}' '{{ item.bios }}';
+    if (-not (Test-Path -LiteralPath $src)) { Write-Output ($src + ' unreachable; skipping'); exit 0 };
+    $dest = Join-Path '{{ retroarch_dir }}' 'system\{{ item.bios_dest }}';
+    New-Item -ItemType Directory -Force -Path $dest | Out-Null;
+    $copied = @();
+    foreach ($f in Get-ChildItem -LiteralPath $src -File) {
+      $to = Join-Path $dest $f.Name;
+      if (-not (Test-Path -LiteralPath $to)) { Copy-Item -LiteralPath $f.FullName -Destination $to; $copied += $f.Name }
+    };
+    if ($copied) { Write-Output ('changed: ' + ($copied -join ', ') + ' -> ' + $dest) } else { Write-Output 'unchanged' }
+  register: bios_results
+  loop: "{{ emulation_systems | selectattr('bios', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: retroarch_dir | length > 0 and emulation_share | length > 0
+  changed_when: "'changed' in (bios_results.stdout | default(''))"

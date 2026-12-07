@@ -18,8 +18,21 @@ come from libretro's nightly buildbot and aren't pinned: the role
 installs a core once if it's missing and never replaces it, so update
 cores from RetroArch's **Online Updater → Update Installed Cores**.
 
+## BIOS files
+
+Some cores need BIOS files dumped from your own console (LRPS2 does).
+They're copied from the NAS share in `emulation_share`: for each
+system with a `bios` folder, its files go into `system\<bios_dest>`
+under RetroArch's install dir (`system\pcsx2\bios\` for PS2).
+
+- Only missing files are copied; a file already there is never
+  overwritten.
+- The share is read with guest access, since the SSH session has no
+  credentials to pass. If it's unreachable (or `emulation_share` is
+  empty), the copy is skipped without failing. Windows 11 refuses guest
+  logons by default, so if the skip message shows up with the NAS up,
+  that's the likely cause.
+
 ## Not managed
 
-- **PS2 BIOS**: LRPS2 needs a BIOS dumped from your own console. Put
-  the files in `system\pcsx2\bios\` under RetroArch's install dir.
 - Games, RetroArch settings, controller bindings and per-core options.
