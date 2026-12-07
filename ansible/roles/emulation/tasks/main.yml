@@ -83,8 +83,7 @@
 # A Steam ROM Manager parser per system with a `roms` folder, created
 # with srm-cli in the app's own data (the portable app keeps it in
 # userData\ next to its exe). A parser that already exists, by name, is
-# left alone, so changes made in SRM survive re-runs. Adding the games
-# to Steam stays manual (SRM's Add, with Steam closed).
+# left alone, so changes made in SRM survive re-runs.
 #
 # Paths are absolute rather than SRM's ${retroarchpath}-style variables,
 # which would need SRM's app settings managed too. Windows PowerShell
@@ -127,3 +126,54 @@
     label: "{{ item.name }}"
   when: retroarch_dir | length > 0 and emulation_share | length > 0
   changed_when: "'changed' in (srm_parser_results.stdout | default(''))"
+
+# Adds the games from every enabled Steam ROM Manager parser to Steam
+# (srm-cli add, SRM's Save to Steam). Steam must be closed for that, and
+# shrike is often in use, so this skips while Steam is running; the
+# Refresh ROMs shortcut below closes and restarts Steam instead. stdout
+# only is captured: redirecting a native program's stderr would be a
+# terminating error under Windows PowerShell 5.1.
+- name: Add ROMs to Steam
+  ansible.builtin.raw: >-
+    $ErrorActionPreference = 'Stop';
+    $cli = Join-Path $env:LOCALAPPDATA 'Programs\srm-cli\srm-cli.exe';
+    if (-not (Test-Path $cli)) { Write-Output 'srm-cli not installed; skipping'; exit 0 };
+    if (-not (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamExe) { Write-Output 'Steam not installed; skipping'; exit 0 };
+    if (Get-Process steam -ErrorAction SilentlyContinue) { Write-Output 'Steam is running; skipping (use the Refresh ROMs shortcut)'; exit 0 };
+    $env:SRM_USER_DATA_DIR = Join-Path $env:LOCALAPPDATA 'Programs\Steam ROM Manager\userData';
+    $out = & $cli add;
+    $code = $LASTEXITCODE;
+    $out | Write-Output;
+    if ($code -ne 0) { throw ('srm-cli add failed with exit code ' + $code) }
+  register: srm_add_result
+  when: retroarch_dir | length > 0 and emulation_share | length > 0
+  changed_when: "'Adding app list to steam' in (srm_add_result.stdout | default(''))"
+
+# The Refresh ROMs script (files/refresh-roms.ps1) and its Start menu
+# shortcut: closes Steam, adds ROMs, starts Steam again. Kept in mail's
+# %LOCALAPPDATA%\shrike, so its path is looked up first.
+- name: Find mail's app data folder
+  ansible.builtin.raw: $env:LOCALAPPDATA
+  register: local_appdata_result
+  changed_when: false
+
+- name: Set the Refresh ROMs script path
+  ansible.builtin.set_fact:
+    refresh_roms_script: "{{ local_appdata_result.stdout | trim }}\\shrike\\refresh-roms.ps1"
+
+- name: Create the Refresh ROMs script folder
+  ansible.windows.win_file:
+    path: "{{ refresh_roms_script | win_dirname }}"
+    state: directory
+
+- name: Deploy the Refresh ROMs script
+  ansible.windows.win_copy:
+    src: refresh-roms.ps1
+    dest: "{{ refresh_roms_script }}"
+
+- name: Create the Refresh ROMs Start menu shortcut
+  community.windows.win_shortcut:
+    src: powershell.exe
+    dest: '%APPDATA%\Microsoft\Windows\Start Menu\Programs\Refresh ROMs.lnk'
+    arguments: -NoProfile -ExecutionPolicy Bypass -File "{{ refresh_roms_script }}"
+    description: Close Steam, add ROMs with Steam ROM Manager, start Steam again

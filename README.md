@@ -171,12 +171,15 @@ Game Pass games: check those come through too.
 
 ### Verify Steam ROM Manager
 
-Set `emulation_share`, run `shrike-desktop-apps.yml` then
-`shrike-emulation.yml`, and open Steam ROM Manager: the PlayStation 2
-parser should preview games from the NAS (check it reads the UNC path;
-if not, map a drive). With Steam closed, save to Steam and check a game
-launches into LRPS2. Decide whether it or BoilR owns the store games,
-so the two don't fight over the same shortcuts.
+Set `emulation_share`, then, with Steam closed, run
+`shrike-desktop-apps.yml` and `shrike-emulation.yml`. Steam ROM
+Manager should have a PlayStation 2 parser that previews games from the
+NAS (if it can't read the UNC path, map a drive), and the run should
+add them to Steam: check a game launches into LRPS2. Then try the
+Refresh ROMs shortcut, from the Start menu and from Big Picture (as a
+non-Steam game): Steam should close, come back, and show any new ROMs.
+Decide whether Steam ROM Manager or BoilR owns the store games, so the
+two don't fight over the same shortcuts.
 
 ### Automate Steam launch options
 

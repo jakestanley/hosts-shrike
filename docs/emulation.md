@@ -47,8 +47,24 @@ to Steam ROM Manager), in the app's own data
   from the role, delete it in the app first.
 - Skipped without failing if Steam ROM Manager or Steam isn't installed,
   or the ROM folder is unreachable.
-- Adding the games to Steam is manual: close Steam completely, then
-  open Steam ROM Manager, check the preview and click **Save to Steam**.
+
+## Adding the games to Steam
+
+Steam ROM Manager adds games (from every enabled parser) only while
+Steam is closed. Two ways, both running `srm-cli add`:
+
+- **The playbook**, at the end of every run, if Steam isn't running.
+  If it is, the step is skipped with a message (shrike is often in use).
+- **Refresh ROMs**, a Start menu shortcut: it closes Steam, adds the
+  games and starts Steam again, in Big Picture if it was in Big
+  Picture. Add the shortcut to Steam as a non-Steam game to run it
+  from Big Picture. If Steam doesn't close within 60 seconds it stops
+  without changing anything; it never kills Steam. The script is
+  `roles/emulation/files/refresh-roms.ps1`, deployed to mail's
+  `%LOCALAPPDATA%\shrike\`.
+
+Artwork comes from SteamGridDB with Steam ROM Manager's built-in API
+key: version 2.6.3 has no setting for your own.
 
 ## Not managed
 
