@@ -10,8 +10,12 @@
 desktop_packages:
   # winget source
   - { id: 'AgileBits.1Password',                  source: 'winget' }
+  - { id: 'Amazon.Games',                         source: 'winget' }  # Amazon Games (for BoilR)
   - { id: 'Discord.Discord',                      source: 'winget' }
   - { id: 'Dropbox.Dropbox',                      source: 'winget' }
+  - { id: 'ElectronicArts.EADesktop',             source: 'winget' }  # EA app (for BoilR)
+  - { id: 'EpicGames.EpicGamesLauncher',          source: 'winget' }  # for BoilR
+  - { id: 'GOG.Galaxy',                           source: 'winget' }  # for BoilR
   - { id: 'Hawaii_Beach.TinyNvidiaUpdateChecker', source: 'winget' }
   - { id: 'ImageMagick.Q16',                      source: 'winget' }
   - { id: 'Meta.Oculus',                          source: 'winget' }  # Meta Horizon Link (Quest PC VR runtime)
@@ -19,6 +23,7 @@ desktop_packages:
   - { id: 'Mozilla.Firefox',                      source: 'winget' }
   - { id: 'Obsidian.Obsidian',                    source: 'winget' }
   - { id: 'thebookisclosed.Vive',                 source: 'winget' }  # ViveTool — Windows feature flag toggler
+  - { id: 'Ubisoft.Connect',                      source: 'winget' }  # for BoilR
   - { id: 'Valve.Steam',                          source: 'winget' }
   - { id: 'VideoLAN.VLC',                         source: 'winget' }
   - { id: 'vim.vim',                              source: 'winget' }
@@ -29,6 +34,9 @@ desktop_packages:
   # Both --scope user and the msstore variant (9NCBCSZSJRSB) fail to help
   # — the former is still admin-rejected, the latter installs a parallel
   # UWP copy. Install once manually from a non-elevated interactive shell.
+  # ItchIo.Itch is excluded too: its winget install fails over
+  # SSH-as-mail (a per-user setup that downloads the app itself).
+  # Install by hand if wanted.
 
   # Microsoft Store (msstore source uses opaque ProductIds)
   - { id: '9MV0B5HZVK9Z',                         source: 'msstore' }   # Xbox app
