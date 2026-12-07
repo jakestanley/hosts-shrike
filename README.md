@@ -180,6 +180,13 @@ Steam Input attach to the game, not the Epic launcher.
 UWPHook has been removed in favour of BoilR, which also reads Xbox /
 Game Pass games: check those come through too.
 
+### Verify Steam ROM Manager
+
+Steam ROM Manager (`desktop_apps`, GitHub release) is installed but not yet
+tried. Set up a RetroArch parser and check that games launch from
+Steam. Decide whether it or BoilR owns the store games, so the two
+don't fight over the same shortcuts.
+
 ### Automate Steam launch options
 
 Launch options for Steam games live in mail's

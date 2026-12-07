@@ -37,6 +37,8 @@ desktop_packages:
   # ItchIo.Itch is excluded too: its winget install fails over
   # SSH-as-mail (a per-user setup that downloads the app itself).
   # Install by hand if wanted.
+  # SteamGridDB.RomManager's installer fails the same way, so Steam ROM
+  # Manager comes from GitHub releases (github_release_packages).
 
   # Microsoft Store (msstore source uses opaque ProductIds)
   - { id: '9MV0B5HZVK9Z',                         source: 'msstore' }   # Xbox app
@@ -72,6 +74,15 @@ github_release_packages:
     sha256: 'b8a2e79020385ea0f301bebd5353a251e20f7b1bda792ed46a09ad82aebd8bb7'
     install_as: 'BoilR.exe'
 
+  # Release asset is a bare (portable) exe, not a zip. It unpacks itself
+  # to %TEMP% on each launch, so it starts slowly.
+  - name: 'Steam ROM Manager'                  # adds RetroArch (and other) games to Steam
+    repo: 'SteamGridDB/steam-rom-manager'
+    version: 'v2.6.3'
+    asset: 'Steam-ROM-Manager-portable-2.6.3.exe'
+    sha256: 'd2a295157b51fc32928e1c1de7917286f3f0d2228ff6992c746d9801b8759475'
+    install_as: 'Steam ROM Manager.exe'
+
 # GitHub release apps no longer wanted, by install dir name. Their
 # install dir (%LOCALAPPDATA%\Programs\<name>) and Start menu shortcut
 # are deleted (tasks/remove.yml). Steam shortcuts the app added, and
@@ -93,3 +104,6 @@ start_menu_shortcuts:
   - name: 'BoilR'
     paths:
       - '%LOCALAPPDATA%\Programs\BoilR\BoilR.exe'
+  - name: 'Steam ROM Manager'
+    paths:
+      - '%LOCALAPPDATA%\Programs\Steam ROM Manager\Steam ROM Manager.exe'
