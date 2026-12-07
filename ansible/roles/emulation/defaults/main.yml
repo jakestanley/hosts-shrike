@@ -6,9 +6,9 @@
 emulation_winget_packages:
   - { id: 'Libretro.RetroArch', source: 'winget' }
 
-# NAS share holding the BIOS dumps (and ROMs), read with guest access:
+# NAS share holding the ROMs and BIOS dumps, read with guest access:
 # the SSH session has no credentials to pass. Empty, or unreachable
-# from shrike, skips the BIOS copy.
+# from shrike, skips the BIOS copy and Steam ROM Manager parsers.
 emulation_share: ''                            # e.g. '\\nas.stanley.arpa\games'
 
 # One entry per system:
@@ -16,6 +16,9 @@ emulation_share: ''                            # e.g. '\\nas.stanley.arpa\games'
 #   core       libretro core RetroArch runs it with (<core>_libretro.dll)
 #   bios       optional: folder of BIOS files, under emulation_share
 #   bios_dest  where they go, under RetroArch's system\ dir
+#   roms       optional: ROM folder under emulation_share; gets a Steam
+#              ROM Manager parser named after the system
+#   extensions ROM file extensions the parser picks up
 #
 # Cores come from libretro's nightly buildbot, as the stable builds
 # only ship every core in one 7z. They aren't pinned: a core is
@@ -27,3 +30,7 @@ emulation_systems:
     core: 'pcsx2'                              # LRPS2
     bios: 'bios\ps2'
     bios_dest: 'pcsx2\bios'
+    roms: 'roms\ps2'
+    # From SRM's "Sony PlayStation 2 - Retroarch - PCSX2" preset.
+    extensions: ['7z', 'bin', 'chd', 'ciso', 'cso', 'dump', 'elf', 'gz',
+                 'img', 'iso', 'm3u', 'mdf', 'nrg', 'zip']

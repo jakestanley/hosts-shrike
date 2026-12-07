@@ -171,10 +171,12 @@ Game Pass games: check those come through too.
 
 ### Verify Steam ROM Manager
 
-Steam ROM Manager (`desktop_apps`, GitHub release) is installed but not yet
-tried. Set up a RetroArch parser and check that games launch from
-Steam. Decide whether it or BoilR owns the store games, so the two
-don't fight over the same shortcuts.
+Set `emulation_share`, run `shrike-desktop-apps.yml` then
+`shrike-emulation.yml`, and open Steam ROM Manager: the PlayStation 2
+parser should preview games from the NAS (check it reads the UNC path;
+if not, map a drive). With Steam closed, save to Steam and check a game
+launches into LRPS2. Decide whether it or BoilR owns the store games,
+so the two don't fight over the same shortcuts.
 
 ### Automate Steam launch options
 

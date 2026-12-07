@@ -33,6 +33,24 @@ under RetroArch's install dir (`system\pcsx2\bios\` for PS2).
   logons by default, so if the skip message shows up with the NAS up,
   that's the likely cause.
 
+## Steam ROM Manager parsers
+
+Each system with a `roms` folder gets a Steam ROM Manager parser named
+after the system, scanning `<emulation_share>\<roms>` for its
+`extensions` and launching games in RetroArch with the system's core.
+The role creates it with `srm-cli` (installed by `desktop_apps`, next
+to Steam ROM Manager), in the app's own data
+(`%LOCALAPPDATA%\Programs\Steam ROM Manager\userData`).
+
+- A parser is only created if one with that name doesn't exist yet, so
+  changes made in Steam ROM Manager survive re-runs. To recreate one
+  from the role, delete it in the app first.
+- Skipped without failing if Steam ROM Manager or Steam isn't installed,
+  or the ROM folder is unreachable.
+- Adding the games to Steam is manual: close Steam completely, then
+  open Steam ROM Manager, check the preview and click **Save to Steam**.
+
 ## Not managed
 
-- Games, RetroArch settings, controller bindings and per-core options.
+- The ROMs themselves (they stay on the NAS), RetroArch settings,
+  controller bindings and per-core options.
