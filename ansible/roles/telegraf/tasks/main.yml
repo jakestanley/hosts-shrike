@@ -11,16 +11,19 @@
     - "{{ telegraf_install_root }}"
     - "{{ telegraf_config_dir }}"
 
+# Kept in the install dir rather than C:\Windows\Temp, which Windows
+# cleans out, forcing a fresh download. An existing zip that matches the
+# checksum isn't downloaded again.
 - name: Download pinned Telegraf release
   ansible.windows.win_get_url:
     url: "{{ telegraf_zip_url }}"
-    dest: "C:\\Windows\\Temp\\telegraf-{{ telegraf_version }}_windows_amd64.zip"
+    dest: "{{ telegraf_install_root }}\\telegraf-{{ telegraf_version }}_windows_amd64.zip"
     checksum: "{{ telegraf_zip_sha256 }}"
     checksum_algorithm: sha256
 
 - name: Extract Telegraf
   community.windows.win_unzip:
-    src: "C:\\Windows\\Temp\\telegraf-{{ telegraf_version }}_windows_amd64.zip"
+    src: "{{ telegraf_install_root }}\\telegraf-{{ telegraf_version }}_windows_amd64.zip"
     dest: "{{ telegraf_install_root }}"
     creates: "{{ telegraf_exe }}"
 
