@@ -14,7 +14,6 @@ desktop_packages:
   - { id: 'Discord.Discord',                      source: 'winget' }
   - { id: 'Dropbox.Dropbox',                      source: 'winget' }
   - { id: 'ElectronicArts.EADesktop',             source: 'winget' }  # EA app (for BoilR)
-  - { id: 'EpicGames.EpicGamesLauncher',          source: 'winget' }  # for BoilR
   - { id: 'GOG.Galaxy',                           source: 'winget' }  # for BoilR
   - { id: 'Hawaii_Beach.TinyNvidiaUpdateChecker', source: 'winget' }
   - { id: 'ImageMagick.Q16',                      source: 'winget' }
@@ -37,6 +36,9 @@ desktop_packages:
   # ItchIo.Itch is excluded too: its winget install fails over
   # SSH-as-mail (a per-user setup that downloads the app itself).
   # Install by hand if wanted.
+  # EpicGames.EpicGamesLauncher is excluded as well: its winget install
+  # failed on shrike, and that stopped the rest of the role. Epic is
+  # installed by hand and updates itself.
   # SteamGridDB.RomManager's installer fails the same way, so Steam ROM
   # Manager comes from GitHub releases (github_release_packages).
 
