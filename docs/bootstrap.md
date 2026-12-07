@@ -120,7 +120,8 @@ packages are detected and skipped.
 
 It also applies mail's own desktop settings (`tasks/desktop_settings.yml`):
 Bing and Cortana web search off, the classic Windows 11 right-click menu
-(restarting mail's Explorer when that changes), and Downloads and Videos
+(restarting mail's Explorer, through the on-demand "Restart Explorer"
+scheduled task, when that changes), and Downloads and Videos
 relocated to `D:\`. These are per-user registry settings, so they have to
 run as mail; until 2026-12 the common role set them as `ansible`, where
 they had no effect on mail.

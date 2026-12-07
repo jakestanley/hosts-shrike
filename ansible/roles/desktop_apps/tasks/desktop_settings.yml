@@ -25,14 +25,27 @@
     type: string
   register: classic_context_menu
 
-# Only mail's own Explorer (Windows starts it again by itself); this
-# session is elevated, so a plain Stop-Process would kill every
-# signed-in user's.
+# Explorer has to restart to pick up the context menu change. It's done
+# by an on-demand scheduled task in mail's signed-in desktop session:
+# an Explorer started from this SSH session would be invisible, and
+# Windows doesn't reliably start it again after a kill. Run unelevated,
+# so taskkill can only reach mail's own Explorer. Also handy by hand:
+# Start-ScheduledTask -TaskName 'Restart Explorer'.
+- name: Register the Restart Explorer scheduled task
+  community.windows.win_scheduled_task:
+    name: Restart Explorer
+    description: Restart mail's Explorer, e.g. after a shell setting changes (deployed by Ansible)
+    actions:
+      - path: cmd.exe
+        arguments: /c taskkill /f /im explorer.exe & start "" explorer.exe
+    username: "{{ ansible_user }}"
+    logon_type: interactive_token
+    run_level: limited
+    multiple_instances: 2                      # ignore a start while one runs
+    enabled: true
+
 - name: Restart Explorer to apply classic context menu
-  ansible.builtin.raw: >-
-    Get-Process explorer -IncludeUserName -ErrorAction SilentlyContinue |
-    Where-Object { $_.UserName -eq "$env:USERDOMAIN\$env:USERNAME" } |
-    Stop-Process -Force
+  ansible.builtin.raw: Start-ScheduledTask -TaskName 'Restart Explorer'
   when: classic_context_menu.changed
 
 # Downloads and Videos live on D:. Existing files aren't moved; the new
